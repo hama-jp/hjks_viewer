@@ -1,10 +1,10 @@
 {
-  "lastUpdated": "2026-11-30T01:53:11.481Z",
+  "lastUpdated": "2026-11-30T11:17:50.909Z",
   "files": {
     "current": {
       "path": "data/outages-current.json",
-      "recordCount": 4676,
-      "sizeBytes": 3357818
+      "recordCount": 4738,
+      "sizeBytes": 3401499
     },
     "archives": [
       {
@@ -185,7 +185,7 @@
       {
         "path": "data/outages-archive/2021-Q2.json",
         "period": "2021-Q2",
-        "recordCount": 1380
+        "recordCount": 1383
       },
       {
         "path": "data/outages-archive/2021-Q3.json",
@@ -220,7 +220,7 @@
       {
         "path": "data/outages-archive/2023-Q1.json",
         "period": "2023-Q1",
-        "recordCount": 1080
+        "recordCount": 1082
       },
       {
         "path": "data/outages-archive/2023-Q2.json",
@@ -265,7 +265,7 @@
       {
         "path": "data/outages-archive/2025-Q2.json",
         "period": "2025-Q2",
-        "recordCount": 2216
+        "recordCount": 2217
       },
       {
         "path": "data/outages-archive/2025-Q3.json",
@@ -295,12 +295,12 @@
       {
         "path": "data/outages-archive/2026-Q4.json",
         "period": "2026-Q4",
-        "recordCount": 2300
+        "recordCount": 2302
       }
     ],
     "units": {
       "path": "data/units.json",
-      "recordCount": 529
+      "recordCount": 523
     }
   }
 }

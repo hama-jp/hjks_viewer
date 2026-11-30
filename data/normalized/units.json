@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-11-30T01:53:10.596Z",
-    "recordCount": 529
+    "generatedAt": "2026-11-30T11:17:50.053Z",
+    "recordCount": 523
   },
   "records": [
     {
@@ -4374,91 +4374,6 @@
       "upddt": "2025/04/09 15:16"
     },
     {
-      "id": "39c511ae144e32a2",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "42397",
-      "name": "四日市火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "四日市４－１号",
-      "maxcapacity": 117000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2026/04/13 13:39"
-    },
-    {
-      "id": "e4b810027eea0a9d",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "42398",
-      "name": "四日市火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "四日市４－２号",
-      "maxcapacity": 117000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2025/04/09 15:13"
-    },
-    {
-      "id": "719b2630bb44857f",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "42399",
-      "name": "四日市火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "四日市４－３号",
-      "maxcapacity": 117000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2025/04/09 15:13"
-    },
-    {
-      "id": "00a874f2d7636a31",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "42400",
-      "name": "四日市火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "四日市４－４号",
-      "maxcapacity": 117000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2025/04/09 15:14"
-    },
-    {
-      "id": "648b9841099b3dd9",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "42401",
-      "name": "四日市火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "四日市４－５号",
-      "maxcapacity": 117000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2025/04/09 15:14"
-    },
-    {
       "id": "a36b981ce3a8457a",
       "area": "4",
       "areaName": "中部",
@@ -4491,23 +4406,6 @@
       "startdt": "1900/01/01",
       "enddt": "9999/12/31",
       "upddt": "2018/02/07 08:57"
-    },
-    {
-      "id": "0c0feaecf256ffaf",
-      "area": "4",
-      "areaName": "中部",
-      "company": "株式会社JERA",
-      "plantcd": "44145",
-      "name": "知多火力発電所",
-      "format": "3",
-      "formatName": "火力(ガス)",
-      "unitname": "知多６号",
-      "maxcapacity": 854000,
-      "nextmaxcapacity": null,
-      "nextmaxcapacitystartdt": null,
-      "startdt": "1900/01/01",
-      "enddt": "9999/12/31",
-      "upddt": "2025/04/09 15:15"
     },
     {
       "id": "3c3b948108eaa95e",
