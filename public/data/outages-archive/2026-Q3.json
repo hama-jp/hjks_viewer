@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-05T13:05:30.470Z",
-    "recordCount": 2226,
-    "source": "csv"
+    "generatedAt": "2026-12-05T21:48:24.357Z",
+    "recordCount": 2228,
+    "source": "toppage"
   },
   "records": [
     {
@@ -51201,6 +51201,52 @@
       "outlook": "あり",
       "factor": "タービン関連設備",
       "upddt": "2026/11/26 11:28",
+      "fetchedAt": "2026-12-05T13:05:29.581Z"
+    },
+    {
+      "id": "222795e82564a1ca",
+      "area": "5",
+      "areaName": "北陸",
+      "company": "電源開発",
+      "plantcd": "51271",
+      "name": "電源開発長野発電所（北陸）",
+      "format": "5",
+      "formatName": "水力",
+      "unitname": "1号機",
+      "maxcapacity": 110000,
+      "downcapacity": 110000,
+      "maintemode": "1",
+      "maintemodeName": "計画停止",
+      "assortment": "1",
+      "assortmentName": "停止・定期検査等",
+      "startdt": "2026/09/06 08:00",
+      "restartschdt": "2026/12/06",
+      "outlook": "あり",
+      "factor": "点検作業　当社管理番号：TND-26-001",
+      "upddt": "2026/08/20 09:19",
+      "fetchedAt": "2026-12-05T13:05:29.581Z"
+    },
+    {
+      "id": "22c7914545332bcc",
+      "area": "3",
+      "areaName": "東京",
+      "company": "かみすパワー株式会社",
+      "plantcd": "327A9",
+      "name": "神栖火力発電所",
+      "format": "2",
+      "formatName": "火力(石炭)",
+      "unitname": "単独",
+      "maxcapacity": 112000,
+      "downcapacity": 112000,
+      "maintemode": "1",
+      "maintemodeName": "計画停止",
+      "assortment": "1",
+      "assortmentName": "停止・定期検査等",
+      "startdt": "2026/09/25 21:00",
+      "restartschdt": "2026/12/06",
+      "outlook": "あり",
+      "factor": "定期検査",
+      "upddt": "2026/09/07 10:37",
       "fetchedAt": "2026-12-05T13:05:29.581Z"
     }
   ]

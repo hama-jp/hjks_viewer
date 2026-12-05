@@ -1,10 +1,10 @@
 {
-  "lastUpdated": "2026-12-05T13:05:36.617Z",
+  "lastUpdated": "2026-12-05T21:48:31.881Z",
   "files": {
     "current": {
       "path": "data/outages-current.json",
-      "recordCount": 4798,
-      "sizeBytes": 3446755
+      "recordCount": 4774,
+      "sizeBytes": 3429103
     },
     "archives": [
       {
@@ -290,12 +290,12 @@
       {
         "path": "data/outages-archive/2026-Q3.json",
         "period": "2026-Q3",
-        "recordCount": 2226
+        "recordCount": 2228
       },
       {
         "path": "data/outages-archive/2026-Q4.json",
         "period": "2026-Q4",
-        "recordCount": 2503
+        "recordCount": 2525
       }
     ],
     "units": {
