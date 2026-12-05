@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-05T03:29:01.077Z",
+    "generatedAt": "2026-12-05T13:05:30.470Z",
     "recordCount": 2,
     "source": "csv"
   },
@@ -26,7 +26,7 @@
       "outlook": "あり",
       "factor": "",
       "upddt": "2018/05/29 17:38",
-      "fetchedAt": "2026-12-05T03:28:59.917Z"
+      "fetchedAt": "2026-12-05T13:05:29.581Z"
     },
     {
       "id": "611368a2fafba445",
@@ -49,7 +49,7 @@
       "outlook": "あり",
       "factor": "",
       "upddt": "2018/05/29 17:38",
-      "fetchedAt": "2026-12-05T03:28:59.917Z"
+      "fetchedAt": "2026-12-05T13:05:29.581Z"
     }
   ]
 }
