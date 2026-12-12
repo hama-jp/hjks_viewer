@@ -1,10 +1,10 @@
 {
-  "lastUpdated": "2026-12-11T17:49:58.365Z",
+  "lastUpdated": "2026-12-12T09:16:46.338Z",
   "files": {
     "current": {
       "path": "data/outages-current.json",
-      "recordCount": 4816,
-      "sizeBytes": 3460608
+      "recordCount": 4820,
+      "sizeBytes": 3463544
     },
     "archives": [
       {
