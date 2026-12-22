@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Popover from "@/components/common/Popover";
 
 type CheckboxGroupProps = {
@@ -25,7 +26,19 @@ export default function CheckboxGroup({
   counts,
   onChange,
 }: CheckboxGroupProps) {
-  const names = [...selected].map((code) => options[code] ?? "不明");
+  // URL への反映は少し遅れるため、チェックの見た目は手元の状態で即時に切り替える
+  const [draft, setDraft] = useState(selected);
+  const [lastSelected, setLastSelected] = useState(selected);
+  if (selected !== lastSelected) {
+    setLastSelected(selected);
+    setDraft(selected);
+  }
+  const change = (next: Set<string>) => {
+    setDraft(next);
+    onChange(next);
+  };
+
+  const names = [...selected].map((code) => (Object.hasOwn(options, code) ? options[code] : "不明"));
   const summary =
     names.length === 0 ? undefined : names.length <= 2 ? names.join("、") : `${names.length}件選択`;
 
@@ -37,8 +50,8 @@ export default function CheckboxGroup({
             <label className="flex h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-sunken sm:h-9">
               <input
                 type="checkbox"
-                checked={selected.has(code)}
-                onChange={() => onChange(toggleInSet(selected, code))}
+                checked={draft.has(code)}
+                onChange={() => change(toggleInSet(draft, code))}
                 className="h-4 w-4 accent-ink"
               />
               <span className="flex-1">{name}</span>
@@ -47,10 +60,10 @@ export default function CheckboxGroup({
           </li>
         ))}
       </ul>
-      {selected.size > 0 && (
+      {draft.size > 0 && (
         <button
           type="button"
-          onClick={() => onChange(new Set())}
+          onClick={() => change(new Set())}
           className="mt-1 h-10 w-full border-t border-line text-sm text-muted hover:text-ink sm:h-9"
         >
           選択を解除

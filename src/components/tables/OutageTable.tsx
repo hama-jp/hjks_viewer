@@ -12,15 +12,17 @@ import ModeLabel from "@/components/common/ModeLabel";
 import OutageListItem from "@/components/outages/OutageListItem";
 import SortableHeader from "./SortableHeader";
 
-const COLUMNS: { key: SortKey; label: string; align?: "right" }[] = [
+// 幅を固定しない列（発電所・原因）が残りを分け合い、表が枠からはみ出さないようにする。
+// エリアは xl 未満では発電所名の下に表示する。
+const COLUMNS: { key: SortKey; label: string; align?: "right"; className?: string }[] = [
   { key: "name", label: "発電所 / ユニット" },
-  { key: "areaName", label: "エリア" },
-  { key: "maintemodeName", label: "停止区分" },
-  { key: "downcapacity", label: "停止容量 (MW)", align: "right" },
-  { key: "startdt", label: "停止開始" },
-  { key: "restartschdt", label: "復旧予定" },
+  { key: "areaName", label: "エリア", className: "hidden w-20 xl:table-cell" },
+  { key: "maintemodeName", label: "停止区分", className: "w-30" },
+  { key: "downcapacity", label: "停止容量 (MW)", align: "right", className: "w-32" },
+  { key: "startdt", label: "停止開始", className: "w-38" },
+  { key: "restartschdt", label: "復旧予定", className: "w-28" },
   { key: "assortmentName", label: "種別・原因" },
-  { key: "upddt", label: "更新日時" },
+  { key: "upddt", label: "更新日時", className: "w-38" },
 ];
 
 type OutageTableProps = {
@@ -42,7 +44,7 @@ export default function OutageTable({
 }: OutageTableProps) {
   return (
     <>
-      <table className="hidden w-full border-separate border-spacing-0 text-sm lg:table">
+      <table className="hidden w-full table-fixed border-separate border-spacing-0 text-sm lg:table">
         <thead>
           <tr>
             {COLUMNS.map((col) => (
@@ -54,6 +56,7 @@ export default function OutageTable({
                 sortDir={sortDir}
                 onSort={onSort}
                 align={col.align}
+                className={col.className}
               />
             ))}
           </tr>
@@ -65,7 +68,7 @@ export default function OutageTable({
               onClick={() => onSelect(r)}
               className="cursor-pointer transition-colors hover:bg-sunken"
             >
-              <td className="max-w-72">
+              <td>
                 {/* 行全体のクリックに加え、キーボードではこのボタンから詳細を開く */}
                 <button
                   type="button"
@@ -73,15 +76,16 @@ export default function OutageTable({
                     e.stopPropagation();
                     onSelect(r);
                   }}
-                  className="block max-w-full truncate text-left font-medium"
+                  className="block max-w-full text-left font-medium break-words"
                 >
                   {r.name} <span className="font-normal">{r.unitname}</span>
                 </button>
                 <span className="block truncate text-xs text-muted">
+                  <span className="xl:hidden">{r.areaName}・</span>
                   {r.company}・{r.formatName}
                 </span>
               </td>
-              <td className="whitespace-nowrap">{r.areaName}</td>
+              <td className="hidden whitespace-nowrap xl:table-cell">{r.areaName}</td>
               <td>
                 <ModeLabel code={r.maintemode} name={r.maintemodeName} />
               </td>
@@ -90,7 +94,7 @@ export default function OutageTable({
               </td>
               <td className="whitespace-nowrap tabular-nums">{formatCompactDate(r.startdt, nowMs)}</td>
               <td className="whitespace-nowrap tabular-nums">{formatRestartLabel(r, nowMs)}</td>
-              <td className="max-w-60">
+              <td>
                 <span className="block truncate">{r.assortmentName}</span>
                 <span className="block truncate text-xs text-muted">{getFactorSummary(r)}</span>
               </td>
