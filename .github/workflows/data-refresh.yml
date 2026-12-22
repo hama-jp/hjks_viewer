@@ -2,7 +2,8 @@ name: Data Refresh
 
 on:
   schedule:
-    - cron: "0 */2 * * *" # Every 2 hours
+    # 毎時 0 分は GitHub Actions が混み合い、定期実行が遅れたり間引かれたりしやすいため避ける
+    - cron: "17 */2 * * *" # Every 2 hours
   workflow_dispatch:
     inputs:
       mode:
