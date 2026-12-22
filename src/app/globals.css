@@ -2,46 +2,145 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+/*
+ * 配色の方針: UI は無彩色で統一し、色は停止区分（計画 / 計画外 / 出力低下）だけに使う。
+ */
+:root {
+  color-scheme: light;
+  --c-canvas: #f5f6f7;
+  --c-surface: #ffffff;
+  --c-sunken: #eef0f2;
+  --c-ink: #14171a;
+  --c-muted: #5a636d;
+  --c-line: #e1e4e8;
+  --c-line-strong: #c5cbd2;
+  --c-planned: #257de0;
+  --c-unplanned: #ec4647;
+  --c-derated: #f2a600;
+}
+
+.dark {
+  color-scheme: dark;
+  --c-canvas: #0d0f12;
+  --c-surface: #16191d;
+  --c-sunken: #22262b;
+  --c-ink: #eceef0;
+  --c-muted: #9ba4ae;
+  --c-line: #292e34;
+  --c-line-strong: #444b54;
+  --c-planned: #338ced;
+  --c-unplanned: #e0454b;
+  --c-derated: #d28e05;
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-sunken: var(--c-sunken);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-planned: var(--c-planned);
+  --color-unplanned: var(--c-unplanned);
+  --color-derated: var(--c-derated);
+  --font-sans: var(--font-geist-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Yu Gothic UI", "Noto Sans JP", Meiryo, system-ui, sans-serif;
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
   }
 
-  body {
-    text-rendering: optimizeLegibility;
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 2px;
   }
 
   ::selection {
-    background-color: color-mix(in oklab, var(--color-blue-500) 25%, transparent);
+    background-color: color-mix(in oklab, var(--c-planned) 25%, transparent);
   }
 
-  /* Thin, unobtrusive scrollbars that respect the active theme. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-slate-300) transparent;
-  }
-
-  .dark * {
-    scrollbar-color: var(--color-slate-700) transparent;
+    scrollbar-color: var(--c-line-strong) transparent;
   }
 }
 
 @layer components {
-  /* Shared card surface used across the dashboard. */
-  .surface-card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900;
+  .panel {
+    @apply rounded-xl border border-line bg-surface;
   }
 
-  /* Small uppercase label used for sections and KPI captions. */
-  .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400;
+  .page {
+    @apply mx-auto w-full max-w-[1400px] px-4 pt-6 pb-10 sm:px-6 lg:pt-8;
+  }
+
+  /* 枠付きの操作ボタン。タッチ環境で押しやすいよう高さ 40px を確保する */
+  .control {
+    @apply inline-flex h-10 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm whitespace-nowrap text-ink transition-colors hover:bg-sunken disabled:opacity-40 disabled:hover:bg-surface;
+  }
+
+  .text-link {
+    @apply text-sm text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-md bg-sunken;
+  }
+
+  /* 詳細パネル: スマホは下から、sm 以上は右から出すシート */
+  .sheet {
+    @apply fixed inset-x-0 top-auto bottom-0 m-0 max-h-[88dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-0 text-ink sm:inset-y-0 sm:right-0 sm:left-auto sm:h-dvh sm:max-h-none sm:w-[440px] sm:rounded-none sm:border-l sm:border-line;
+  }
+
+  .sheet::backdrop {
+    background: rgb(10 12 15 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet[open] {
+      animation: sheet-up 0.2s ease-out;
+    }
+
+    @media (width >= 40rem) {
+      .sheet[open] {
+        animation-name: sheet-side;
+      }
+    }
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-side {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

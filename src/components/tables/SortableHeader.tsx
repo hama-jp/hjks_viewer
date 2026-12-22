@@ -8,7 +8,7 @@ type SortableHeaderProps = {
   activeSortKey: SortKey;
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
-  className?: string;
+  align?: "left" | "right";
 };
 
 export default function SortableHeader({
@@ -17,33 +17,40 @@ export default function SortableHeader({
   activeSortKey,
   sortDir,
   onSort,
-  className = "",
+  align = "left",
 }: SortableHeaderProps) {
   const isActive = activeSortKey === sortKey;
   return (
     <th
-      role="columnheader"
+      scope="col"
       aria-sort={isActive ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-      tabIndex={0}
-      onClick={() => onSort(sortKey)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSort(sortKey);
-        }
-      }}
-      className={`cursor-pointer px-3 py-3 text-left text-xs font-semibold tracking-wide whitespace-nowrap select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-        isActive
-          ? "text-blue-700 dark:text-blue-400"
-          : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
-      } ${className}`}
+      className={`sticky top-14 z-[5] border-b border-line bg-surface p-0 font-normal first:rounded-tl-xl last:rounded-tr-xl ${
+        align === "right" ? "text-right" : "text-left"
+      }`}
     >
-      {label}
-      {isActive && (
-        <span className="ml-1 text-[10px]" aria-hidden="true">
-          {sortDir === "asc" ? "\u25b2" : "\u25bc"}
-        </span>
-      )}
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`group inline-flex h-11 items-center gap-1 px-3 text-xs whitespace-nowrap ${
+          isActive ? "font-semibold text-ink" : "text-muted hover:text-ink"
+        } ${align === "right" ? "flex-row-reverse" : ""}`}
+      >
+        {label}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`h-3 w-3 transition-transform ${
+            isActive ? "" : "opacity-0 group-hover:opacity-50"
+          } ${isActive && sortDir === "desc" ? "rotate-180" : ""}`}
+        >
+          <path d="M12 19V5m-6 6 6-6 6 6" />
+        </svg>
+      </button>
     </th>
   );
 }

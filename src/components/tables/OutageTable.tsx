@@ -2,142 +2,113 @@
 
 import type { NormalizedOutage } from "@/types/outage";
 import type { SortKey, SortDir } from "@/lib/filter-utils";
-import { formatOutageDateLabel } from "@/lib/date-utils";
+import {
+  formatCompactDate,
+  formatMw,
+  formatRestartLabel,
+  getFactorSummary,
+} from "@/lib/outage-utils";
+import ModeLabel from "@/components/common/ModeLabel";
+import OutageListItem from "@/components/outages/OutageListItem";
 import SortableHeader from "./SortableHeader";
 
-const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
+const COLUMNS: { key: SortKey; label: string; align?: "right" }[] = [
+  { key: "name", label: "発電所 / ユニット" },
   { key: "areaName", label: "エリア" },
-  { key: "company", label: "発電事業者" },
-  { key: "name", label: "発電所名" },
-  { key: "unitname", label: "ユニット名" },
-  { key: "maxcapacity", label: "認可出力", className: "text-right" },
   { key: "maintemodeName", label: "停止区分" },
-  { key: "assortmentName", label: "種別" },
-  { key: "startdt", label: "停止日時" },
-  { key: "outlook", label: "復旧見通し" },
+  { key: "downcapacity", label: "停止容量 (MW)", align: "right" },
+  { key: "startdt", label: "停止開始" },
+  { key: "restartschdt", label: "復旧予定" },
+  { key: "assortmentName", label: "種別・原因" },
+  { key: "upddt", label: "更新日時" },
 ];
-
-const BADGE_STYLES: Record<string, string> = {
-  "1": "bg-blue-50 text-blue-700 ring-blue-600/15 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-400/20",
-  "2": "bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20",
-  "3": "bg-amber-50 text-amber-700 ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20",
-};
-
-function MaintemodeBadge({ record }: { record: NormalizedOutage }) {
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-        BADGE_STYLES[record.maintemode] ??
-        "bg-slate-100 text-slate-600 ring-slate-500/15 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600"
-      }`}
-    >
-      {record.maintemodeName}
-    </span>
-  );
-}
 
 type OutageTableProps = {
   records: NormalizedOutage[];
+  nowMs: number;
   sortKey: SortKey;
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
+  onSelect: (record: NormalizedOutage) => void;
 };
 
 export default function OutageTable({
   records,
+  nowMs,
   sortKey,
   sortDir,
   onSort,
+  onSelect,
 }: OutageTableProps) {
   return (
-    <div className="surface-card overflow-hidden">
-      {/* Desktop: sortable table */}
-      <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-800/50">
-              {COLUMNS.map((col) => (
-                <SortableHeader
-                  key={col.key}
-                  label={col.label}
-                  sortKey={col.key}
-                  activeSortKey={sortKey}
-                  sortDir={sortDir}
-                  onSort={onSort}
-                  className={col.className}
-                />
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {records.map((r) => (
-              <tr
-                key={r.id}
-                className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-              >
-                <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">{r.areaName}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-200">{r.company}</td>
-                <td className="px-3 py-2.5 font-medium whitespace-nowrap text-slate-900 dark:text-slate-100">{r.name}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">{r.unitname}</td>
-                <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-200">
-                  {r.maxcapacity.toLocaleString()} <span className="text-xs text-slate-400">MW</span>
-                </td>
-                <td className="px-3 py-2.5 whitespace-nowrap">
-                  <MaintemodeBadge record={r} />
-                </td>
-                <td className="px-3 py-2.5 text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">{r.assortmentName}</td>
-                <td className="px-3 py-2.5 text-xs whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-300">
-                  {formatOutageDateLabel(r.startdt)}
-                </td>
-                <td className="px-3 py-2.5 text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">{r.outlook || "―"}</td>
-              </tr>
+    <>
+      <table className="hidden w-full border-separate border-spacing-0 text-sm lg:table">
+        <thead>
+          <tr>
+            {COLUMNS.map((col) => (
+              <SortableHeader
+                key={col.key}
+                label={col.label}
+                sortKey={col.key}
+                activeSortKey={sortKey}
+                sortDir={sortDir}
+                onSort={onSort}
+                align={col.align}
+              />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody className="[&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_tr:last-child_td]:border-b-0">
+          {records.map((r) => (
+            <tr
+              key={r.id}
+              onClick={() => onSelect(r)}
+              className="cursor-pointer transition-colors hover:bg-sunken"
+            >
+              <td className="max-w-72">
+                {/* 行全体のクリックに加え、キーボードではこのボタンから詳細を開く */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelect(r);
+                  }}
+                  className="block max-w-full truncate text-left font-medium"
+                >
+                  {r.name} <span className="font-normal">{r.unitname}</span>
+                </button>
+                <span className="block truncate text-xs text-muted">
+                  {r.company}・{r.formatName}
+                </span>
+              </td>
+              <td className="whitespace-nowrap">{r.areaName}</td>
+              <td>
+                <ModeLabel code={r.maintemode} name={r.maintemodeName} />
+              </td>
+              <td className="text-right font-medium whitespace-nowrap tabular-nums">
+                {formatMw(r.downcapacity)}
+              </td>
+              <td className="whitespace-nowrap tabular-nums">{formatCompactDate(r.startdt, nowMs)}</td>
+              <td className="whitespace-nowrap tabular-nums">{formatRestartLabel(r, nowMs)}</td>
+              <td className="max-w-60">
+                <span className="block truncate">{r.assortmentName}</span>
+                <span className="block truncate text-xs text-muted">{getFactorSummary(r)}</span>
+              </td>
+              <td className="whitespace-nowrap text-muted tabular-nums">
+                {formatCompactDate(r.upddt, nowMs)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
-      {/* Mobile / tablet: stacked cards (no horizontal cut-off) */}
-      <ul className="divide-y divide-slate-100 lg:hidden dark:divide-slate-800">
+      <ul className="divide-y divide-line lg:hidden">
         {records.map((r) => (
-          <li key={r.id} className="p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.name}</p>
-                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                  {r.company} · {r.areaName} · {r.unitname}
-                </p>
-              </div>
-              <MaintemodeBadge record={r} />
-            </div>
-            <dl className="mt-3 grid grid-cols-1 gap-y-1.5 text-xs sm:grid-cols-2 sm:gap-x-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="shrink-0 text-slate-400 dark:text-slate-500">停止日時</dt>
-                <dd className="truncate text-right tabular-nums text-slate-700 dark:text-slate-200">
-                  {formatOutageDateLabel(r.startdt)}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="shrink-0 text-slate-400 dark:text-slate-500">認可出力</dt>
-                <dd className="truncate text-right tabular-nums text-slate-700 dark:text-slate-200">
-                  {r.maxcapacity.toLocaleString()} MW
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="shrink-0 text-slate-400 dark:text-slate-500">種別</dt>
-                <dd className="truncate text-right text-slate-700 dark:text-slate-200">
-                  {r.assortmentName}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="shrink-0 text-slate-400 dark:text-slate-500">復旧見通し</dt>
-                <dd className="truncate text-right text-slate-700 dark:text-slate-200">
-                  {r.outlook || "―"}
-                </dd>
-              </div>
-            </dl>
+          <li key={r.id}>
+            <OutageListItem record={r} nowMs={nowMs} onSelect={onSelect} />
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }

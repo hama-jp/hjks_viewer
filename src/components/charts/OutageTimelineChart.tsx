@@ -1,352 +1,249 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import type { EChartsOption } from "echarts";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import type { NormalizedOutage } from "@/types/outage";
-import { useChartTheme } from "@/hooks/useChartTheme";
-import { MAINTEMODE_COLORS } from "@/lib/constants";
+import { MAINTEMODES, MAINTEMODE_CSS_COLORS } from "@/lib/constants";
+import { formatDuration } from "@/lib/date-utils";
+import {
+  formatCompactDate,
+  formatMw,
+  formatRestartLabel,
+  getFactorSummary,
+} from "@/lib/outage-utils";
+import {
+  TIMELINE_RANGES,
+  addDays,
+  buildTicks,
+  buildTimelineRows,
+  type TimelineBar,
+  type TimelineRange,
+} from "@/lib/timeline-utils";
+import EmptyState from "@/components/common/EmptyState";
+import ModeLabel from "@/components/common/ModeLabel";
 
-const ReactECharts = dynamic(() => import("echarts-for-react"), { ssr: false });
-
-const SM_BREAKPOINT = 640;
-
-/** Tooltip display only needs a subset of fields — avoid storing full NormalizedOutage */
-type TooltipRecord = Pick<
-  NormalizedOutage,
-  "name" | "unitname" | "maintemodeName" | "startdt" | "restartschdt" | "outlook" | "factor" | "downcapacity" | "company"
->;
+const ROWS_PER_STEP = 100;
+const LANE_HEIGHT = 18;
+const TOOLTIP_WIDTH = 288;
 
 type OutageTimelineChartProps = {
   records: NormalizedOutage[];
-  maxItems?: number;
-  excludePlanned?: boolean;
-  includeFuture?: boolean; // trueの場合、将来の停止予定も表示する
-  rangeMonths?: number; // X軸の前後表示範囲（月数）。デフォルト12
+  from: number;
+  range: TimelineRange;
+  nowMs: number;
+  onSelect: (record: NormalizedOutage) => void;
 };
 
-import { parseOutageDate, formatDuration, formatShortDate } from "@/lib/date-utils";
+type Hover = { bar: TimelineBar; x: number; y: number };
 
-const LABEL_BOTH_MIN_WIDTH = 100;
-const LABEL_START_MIN_WIDTH = 50;
+function TimelineTooltip({ hover, nowMs }: { hover: Hover; nowMs: number }) {
+  const { record: r, start, end } = hover.bar;
+  const flipY = hover.y > window.innerHeight - 260;
+  const style: CSSProperties = {
+    width: TOOLTIP_WIDTH,
+    left: Math.max(8, Math.min(hover.x + 14, window.innerWidth - TOOLTIP_WIDTH - 24)),
+    ...(flipY ? { bottom: window.innerHeight - hover.y + 14 } : { top: hover.y + 18 }),
+  };
+  const fields = [
+    ["停止開始", formatCompactDate(r.startdt, nowMs)],
+    ["復旧予定", formatRestartLabel(r, nowMs)],
+    [
+      "期間",
+      end !== null
+        ? end - start < 24 * 60 * 60 * 1000
+          ? "1日以内"
+          : formatDuration(start, end)
+        : start <= nowMs
+          ? `${formatDuration(start, nowMs)}（継続中）`
+          : "未定",
+    ],
+    ["停止容量", `${formatMw(r.downcapacity)} MW`],
+    ["原因", getFactorSummary(r)],
+    ["更新日時", formatCompactDate(r.upddt, nowMs)],
+  ];
+  return (
+    <div
+      role="tooltip"
+      style={style}
+      className="pointer-events-none fixed z-40 rounded-lg border border-line bg-surface p-3 text-sm shadow-lg"
+    >
+      <p className="font-medium">
+        {r.name} {r.unitname}
+      </p>
+      <ModeLabel code={r.maintemode} name={r.maintemodeName} />
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums">
+        {fields.map(([label, value]) => (
+          <Fragment key={label}>
+            <dt className="text-muted">{label}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
+/** ユニットごとに 1 行のガントチャート。バーを押すと詳細を開く。 */
 export default function OutageTimelineChart({
   records,
-  maxItems = 20,
-  excludePlanned = false,
-  includeFuture = false,
-  rangeMonths = 12,
+  from,
+  range,
+  nowMs,
+  onSelect,
 }: OutageTimelineChartProps) {
-  const [now] = useState(() => Date.now());
-  const { labelColor, axisLabelColor } = useChartTheme();
-  const [isMobile, setIsMobile] = useState(false);
+  const [limit, setLimit] = useState(ROWS_PER_STEP);
+  const [hover, setHover] = useState<Hover | null>(null);
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < SM_BREAKPOINT);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const { days, sparse } = TIMELINE_RANGES[range];
+  const to = addDays(from, days);
+  const rows = useMemo(() => buildTimelineRows(records, from, to), [records, from, to]);
+  const ticks = useMemo(() => buildTicks(from, to, range), [from, to, range]);
+  const areaCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const row of rows) counts[row.area] = (counts[row.area] ?? 0) + 1;
+    return counts;
+  }, [rows]);
 
-  // Filter outages for display
-  const futureLimit = now + 365.25 * 24 * 60 * 60 * 1000; // 1年先まで
-  const active = records.filter((r) => {
-    const start = parseOutageDate(r.startdt);
-    if (includeFuture) {
-      // 将来停止も含める（1年先まで）
-      if (start > futureLimit) return false;
-      // 復旧予定が過去＝既に復旧済みなら除外（長期停止中の号機は含む）
-      if (r.restartschdt && parseOutageDate(r.restartschdt) <= now) return false;
-    } else {
-      // 従来動作: 将来開始は除外
-      if (start > now) return false;
-      if (!r.restartschdt) return true;
-      if (parseOutageDate(r.restartschdt) <= now) return false;
-    }
-    return true;
-  });
+  const pct = (ms: number) => ((ms - from) / (to - from)) * 100;
+  const nowVisible = nowMs >= from && nowMs < to;
+  const visibleRows = rows.slice(0, limit);
 
-  // Optionally exclude planned outages (dashboard mode)
-  const filtered = excludePlanned
-    ? active.filter((r) => r.maintemode === "2" || r.maintemode === "3")
-    : active;
-
-  // Sort by area, then startdt; limit to maxItems
-  const combined = filtered
-    .sort((a, b) => {
-      const areaDiff = Number(a.area) - Number(b.area);
-      if (areaDiff !== 0) return areaDiff;
-      return parseOutageDate(a.startdt) - parseOutageDate(b.startdt);
-    })
-    .slice(0, maxItems);
-
-  // combined is sorted area asc (北海道=1 first), inverse:true on yAxis puts index 0 at top
-  const displayed = combined;
-
-  if (displayed.length === 0) {
+  if (rows.length === 0) {
     return (
-      <p className="text-slate-500 dark:text-slate-400 text-sm py-20 text-center">
-        データがありません
-      </p>
+      <EmptyState
+        message="この期間に該当する停止はありません"
+        detail="表示期間をずらすか、絞り込み条件を変えてください。"
+      />
     );
   }
 
-  const labels = displayed.map(
-    (r) => `${r.name} ${r.unitname}`
-  );
-
-  // Build data: [yIndex, startTimestamp, endTimestamp]
-  // and color/itemStyle per data point
-  const seriesData = displayed.map((r, i) => {
-    const start = parseOutageDate(r.startdt);
-    const end = r.restartschdt ? parseOutageDate(r.restartschdt) : now;
-    const isFuture = start > now;
-    const isOngoing = !r.restartschdt && !isFuture;
-    const hasEndDate = r.restartschdt != null;
-    const isTransparent = isFuture || isOngoing;
-    const tooltipRecord: TooltipRecord = {
-      name: r.name, unitname: r.unitname, maintemodeName: r.maintemodeName,
-      startdt: r.startdt, restartschdt: r.restartschdt, outlook: r.outlook,
-      factor: r.factor, downcapacity: r.downcapacity, company: r.company,
-    };
-    return {
-      value: [i, start, end, hasEndDate ? 1 : 0, isTransparent ? 1 : 0],
-      itemStyle: {
-        color: MAINTEMODE_COLORS[r.maintemode] || "#6b7280",
-        opacity: isFuture ? 0.4 : (isOngoing ? 0.6 : 1),
-        borderColor: (isFuture || isOngoing) ? MAINTEMODE_COLORS[r.maintemode] || "#6b7280" : undefined,
-        borderWidth: (isFuture || isOngoing) ? 2 : 0,
-        borderType: isFuture ? "dashed" as const : (isOngoing ? "dashed" as const : "solid" as const),
-      },
-      record: tooltipRecord,
-    };
-  });
-
-  const chartHeight = isMobile
-    ? Math.max(300, displayed.length * 28 + 100)
-    : Math.max(350, displayed.length * 32 + 120);
-
-  const gridLeft = isMobile ? 100 : 220;
-  const gridRight = isMobile ? 16 : 40;
-  const yLabelWidth = isMobile ? 80 : 200;
-  const axisFontSize = isMobile ? 10 : 11;
-
-  const option: EChartsOption = {
-    tooltip: {
-      trigger: "item",
-      confine: true,
-      formatter: (params: unknown) => {
-        const p = params as { data?: { record?: TooltipRecord; value?: number[] } };
-        const rec = p.data?.record;
-        if (!rec) return "";
-        const start = parseOutageDate(rec.startdt);
-        const end = rec.restartschdt ? parseOutageDate(rec.restartschdt) : now;
-        const restartLabel = rec.restartschdt || (rec.outlook ? `未定（${rec.outlook}）` : "未定");
-        const ongoing = !rec.restartschdt;
-        const downcapacityMW = (rec.downcapacity / 1000).toFixed(1);
-        return [
-          `<strong>${rec.name} ${rec.unitname}</strong>`,
-          `停止区分: ${rec.maintemodeName}`,
-          `停止日時: ${rec.startdt}`,
-          `復旧予定: ${restartLabel}${ongoing ? " <em>(停止中)</em>" : ""}`,
-          `停止期間: ${formatDuration(start, end)}${ongoing ? " (継続中)" : ""}`,
-          `停止原因: ${rec.factor || "―"}`,
-          `低下量: ${downcapacityMW} MW`,
-          `事業者: ${rec.company}`,
-        ].join("<br/>");
-      },
-    },
-    grid: {
-      left: gridLeft,
-      right: gridRight,
-      top: 20,
-      bottom: 60,
-      containLabel: false,
-    },
-    xAxis: {
-      type: "time",
-      min: now - rangeMonths * 30.44 * 24 * 60 * 60 * 1000,
-      max: now + rangeMonths * 30.44 * 24 * 60 * 60 * 1000,
-      axisLabel: {
-        fontSize: axisFontSize,
-        color: axisLabelColor,
-      },
-    },
-    yAxis: {
-      type: "category",
-      data: labels,
-      axisLabel: {
-        fontSize: axisFontSize,
-        width: yLabelWidth,
-        overflow: "truncate",
-        ellipsis: "...",
-        color: axisLabelColor,
-      },
-      inverse: true,
-    },
-    series: [
-      {
-        type: "custom",
-        renderItem: (
-          params: unknown,
-          api: unknown
-        ) => {
-          const a = api as {
-            value: (dim: number) => number;
-            coord: (val: [number, number]) => [number, number];
-            size: (val: [number, number]) => [number, number];
-            style: () => Record<string, unknown>;
-          };
-          const p = params as {
-            coordSys: { x: number; y: number; width: number; height: number };
-          };
-          const gridLeft = p.coordSys.x;
-          const gridRight = p.coordSys.x + p.coordSys.width;
-
-          const yIndex = a.value(0);
-          const startCoord = a.coord([a.value(1), yIndex]);
-          const endCoord = a.coord([a.value(2), yIndex]);
-          const barHeight = a.size([0, 1])[1] * 0.6;
-          const barWidth = Math.max(endCoord[0] - startCoord[0], 2);
-
-          const rectShape = {
-            x: startCoord[0],
-            y: startCoord[1] - barHeight / 2,
-            width: barWidth,
-            height: barHeight,
-            r: 3,
-          };
-
-          // Visible portion of the bar within the grid
-          const visibleLeft = Math.max(rectShape.x, gridLeft);
-          const visibleRight = Math.min(rectShape.x + barWidth, gridRight);
-          const visibleWidth = visibleRight - visibleLeft;
-
-          const hasEndDate = a.value(3) === 1;
-          const isTransparent = a.value(4) === 1;
-          const textColor = isTransparent ? (labelColor ?? "#1e293b") : "#fff";
-
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const children: any[] = [
-            { type: "rect", shape: rectShape, style: a.style() },
-          ];
-
-          if (visibleWidth >= LABEL_START_MIN_WIDTH) {
-            children.push({
-              type: "text",
-              style: {
-                x: visibleLeft + 4,
-                y: rectShape.y + barHeight / 2,
-                text: formatShortDate(a.value(1)),
-                textAlign: "left",
-                textVerticalAlign: "middle",
-                fontSize: 10,
-                fill: textColor,
-                fontWeight: "bold",
-              },
-              silent: true,
-            });
-          }
-
-          if (visibleWidth >= LABEL_BOTH_MIN_WIDTH && hasEndDate) {
-            children.push({
-              type: "text",
-              style: {
-                x: visibleRight - 4,
-                y: rectShape.y + barHeight / 2,
-                text: formatShortDate(a.value(2)),
-                textAlign: "right",
-                textVerticalAlign: "middle",
-                fontSize: 10,
-                fill: textColor,
-                fontWeight: "bold",
-              },
-              silent: true,
-            });
-          }
-
-          return { type: "group" as const, children };
-        },
-        encode: {
-          x: [1, 2],
-          y: 0,
-        },
-        data: seriesData,
-        clip: true,
-      },
-      // Current time marker line
-      {
-        type: "line",
-        markLine: {
-          silent: true,
-          symbol: "none",
-          label: {
-            formatter: "現在",
-            position: "insideStartTop",
-            fontSize: 11,
-            color: "#dc2626",
-          },
-          lineStyle: {
-            color: "#dc2626",
-            width: 2,
-            type: "solid",
-          },
-          data: [{ xAxis: now }],
-        },
-        data: [],
-      },
-    ],
-    dataZoom: [
-      {
-        type: "inside",
-        xAxisIndex: 0,
-        filterMode: "none",
-      },
-      {
-        type: "slider",
-        xAxisIndex: 0,
-        filterMode: "none",
-        height: isMobile ? 28 : 20,
-        bottom: 5,
-        borderColor: "#e2e8f0",
-        fillerColor: "rgba(59,130,246,0.15)",
-        handleSize: isMobile ? "120%" : "80%",
-      },
-    ],
-  };
-
   return (
-    <div role="img" aria-label="停止タイムラインのガントチャート">
-      <ReactECharts
-        option={option}
-        style={{ height: chartHeight }}
-        notMerge
-        lazyUpdate
-      />
-      <p className="text-xs text-slate-500 dark:text-slate-400 text-right mt-1">
-        {combined.length}件表示中
-        {filtered.length > maxItems && `（全${filtered.length}件中）`}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-500 dark:text-slate-400">
-        {!excludePlanned && (
-          <span className="flex items-center gap-1">
-            <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: "#3b82f6" }} />
-            計画停止
-          </span>
-        )}
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: "#ef4444" }} />
-          計画外停止
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: "#f59e0b" }} />
-          出力低下
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-sm opacity-60 border border-dashed border-slate-400" />
-          停止中
-        </span>
+    <div className="[--name:8.5rem] sm:[--name:18rem]">
+      {/* 日付の目盛り */}
+      <div className="sticky top-14 z-[6] flex h-10 rounded-t-xl border-b border-line bg-surface text-xs text-muted">
+        <div className="flex w-[var(--name)] shrink-0 items-center px-3 sm:px-4">発電所 / ユニット</div>
+        <div className="relative flex-1 tabular-nums">
+          {ticks.map((t, i) => (
+            <span
+              key={t.ms}
+              className={`absolute top-1/2 -translate-y-1/2 pl-1 whitespace-nowrap ${
+                i % sparse === 0 ? "" : "hidden lg:inline"
+              } ${pct(t.ms) > 95 ? "invisible" : pct(t.ms) > 80 ? "max-lg:invisible" : ""}`}
+              style={{ left: `${pct(t.ms)}%` }}
+            >
+              {t.label}
+            </span>
+          ))}
+        </div>
       </div>
+
+      <div className="relative">
+        {/* 目盛り線と現在時刻 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 left-[var(--name)] overflow-hidden"
+        >
+          {ticks.map((t) => (
+            <span
+              key={t.ms}
+              className="absolute inset-y-0 w-px bg-line"
+              style={{ left: `${pct(t.ms)}%` }}
+            />
+          ))}
+          {nowVisible && (
+            <span
+              className="absolute inset-y-0 z-[3] w-0.5 bg-ink"
+              style={{ left: `${pct(nowMs)}%` }}
+            />
+          )}
+        </div>
+
+        {visibleRows.map((row, i) => (
+          <Fragment key={row.key}>
+            {(i === 0 || visibleRows[i - 1].area !== row.area) && (
+              <h3 className="sticky top-24 z-[5] border-b border-line bg-sunken px-3 py-1.5 text-sm font-semibold sm:px-4">
+                {row.areaName}
+                <span className="ml-2 font-normal text-muted">{areaCounts[row.area]}ユニット</span>
+              </h3>
+            )}
+            <div className="flex border-b border-line last:border-b-0">
+              <div className="flex w-[var(--name)] shrink-0 items-center gap-2 px-3 py-1.5 text-xs sm:px-4 sm:text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate" title={`${row.name} ${row.unitname}`}>
+                    {row.name}
+                  </span>
+                  <span className="block truncate text-xs text-muted">{row.unitname}</span>
+                </span>
+                <span className="hidden shrink-0 text-xs text-muted tabular-nums sm:inline">
+                  {formatMw(row.maxDown)} MW
+                </span>
+              </div>
+              <div className="relative flex-1 self-center overflow-hidden" style={{ height: row.lanes * LANE_HEIGHT }}>
+                {row.bars.map((bar) => {
+                  const left = Math.max(0, pct(bar.start));
+                  const right = Math.min(100, pct(bar.end ?? to));
+                  const color = MAINTEMODE_CSS_COLORS[bar.record.maintemode] ?? "var(--c-muted)";
+                  return (
+                    <button
+                      key={bar.record.id}
+                      type="button"
+                      data-testid="timeline-bar"
+                      aria-label={`${row.name} ${row.unitname} ${bar.record.maintemodeName} ${formatCompactDate(bar.record.startdt, nowMs)}から${formatRestartLabel(bar.record, nowMs)}まで`}
+                      onClick={() => {
+                        setHover(null);
+                        onSelect(bar.record);
+                      }}
+                      onPointerMove={(e) => {
+                        if (e.pointerType === "mouse") setHover({ bar, x: e.clientX, y: e.clientY });
+                      }}
+                      onPointerLeave={() => setHover(null)}
+                      className="absolute min-w-1.5 rounded-[3px] ring-inset hover:brightness-110 focus-visible:-outline-offset-2"
+                      style={{
+                        left: `min(${left}%, 100% - 6px)`,
+                        width: `calc(${Math.max(0, right - left)}% - 1px)`,
+                        top: bar.lane * LANE_HEIGHT + 2,
+                        height: LANE_HEIGHT - 4,
+                        // 復旧未定は右端に向けて薄くし、終わりが決まっていないことを示す
+                        background:
+                          bar.end === null
+                            ? `linear-gradient(to right, ${color} 40%, color-mix(in srgb, ${color} 15%, transparent))`
+                            : color,
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </Fragment>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 py-3 text-sm sm:px-4">
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {Object.entries(MAINTEMODES).map(([code, name]) => (
+            <ModeLabel key={code} code={code} name={name} />
+          ))}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-6 rounded-[3px] bg-gradient-to-r from-muted to-transparent"
+            />
+            復旧未定
+          </span>
+          {nowVisible && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-3.5 w-0.5 bg-ink" />
+              現在
+            </span>
+          )}
+        </div>
+        {rows.length > limit && (
+          <button type="button" className="control" onClick={() => setLimit((n) => n + ROWS_PER_STEP)}>
+            続きを表示（残り{rows.length - limit}ユニット）
+          </button>
+        )}
+      </div>
+
+      {hover && <TimelineTooltip hover={hover} nowMs={nowMs} />}
     </div>
   );
 }

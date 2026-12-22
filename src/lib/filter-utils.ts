@@ -1,4 +1,5 @@
 import type { NormalizedOutage } from "@/types/outage";
+import { isUndeterminedDate } from "@/lib/date-utils";
 import type { Filters } from "@/components/filters/useFilters";
 
 /**
@@ -6,6 +7,11 @@ import type { Filters } from "@/components/filters/useFilters";
  */
 export function parseSet(param: string | null): Set<string> {
   return new Set(param?.split(",").filter(Boolean) ?? []);
+}
+
+/** 全角・半角と大文字・小文字の違いを吸収する（例: 「３号」と「3号」）。 */
+function normalizeText(text: string): string {
+  return text.normalize("NFKC").toLowerCase();
 }
 
 /**
@@ -29,15 +35,11 @@ export function applyFilters(
   }
 
   if (filters.searchText) {
-    const q = filters.searchText.toLowerCase();
-    data = data.filter(
-      (r) =>
-        r.company.toLowerCase().includes(q) ||
-        r.name.toLowerCase().includes(q) ||
-        r.unitname.toLowerCase().includes(q) ||
-        r.areaName.toLowerCase().includes(q) ||
-        r.formatName.toLowerCase().includes(q) ||
-        r.factor.toLowerCase().includes(q)
+    const q = normalizeText(filters.searchText);
+    data = data.filter((r) =>
+      [r.company, r.name, r.unitname, r.areaName, r.formatName, r.factor].some(
+        (field) => normalizeText(field).includes(q)
+      )
     );
   }
 
@@ -62,9 +64,12 @@ export type SortKey =
   | "name"
   | "unitname"
   | "maxcapacity"
+  | "downcapacity"
   | "maintemodeName"
   | "assortmentName"
   | "startdt"
+  | "restartschdt"
+  | "upddt"
   | "outlook";
 
 export type SortDir = "asc" | "desc";
@@ -78,9 +83,16 @@ export function applySort(
   sortKey: SortKey,
   sortDir: SortDir
 ): NormalizedOutage[] {
+  const isDateKey = sortKey === "startdt" || sortKey === "restartschdt";
   return [...records].sort((a, b) => {
     const av = a[sortKey];
     const bv = b[sortKey];
+    if (isDateKey) {
+      // 日付未定は並び順によらず末尾に置く
+      const aMissing = !av || isUndeterminedDate(String(av));
+      const bMissing = !bv || isUndeterminedDate(String(bv));
+      if (aMissing !== bMissing) return aMissing ? 1 : -1;
+    }
     if (typeof av === "number" && typeof bv === "number") {
       return sortDir === "asc" ? av - bv : bv - av;
     }

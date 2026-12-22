@@ -1,20 +1,10 @@
-"use client";
-
-type LoadingSpinnerProps = {
-  message?: string;
-  className?: string;
-};
-
-export default function LoadingSpinner({
-  message,
-  className = "",
-}: LoadingSpinnerProps) {
+/** 一覧・タイムラインの読み込み中に表示する行のプレースホルダー。 */
+export default function LoadingSpinner({ message = "読み込み中" }: { message?: string }) {
   return (
-    <div className={`flex flex-col items-center justify-center py-12 ${className}`}>
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 dark:border-slate-700 border-t-blue-600 dark:border-t-blue-400" />
-      {message && (
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{message}</p>
-      )}
+    <div role="status" aria-label={message} className="space-y-3 p-4 sm:p-5">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i} className="skeleton h-9" />
+      ))}
     </div>
   );
 }

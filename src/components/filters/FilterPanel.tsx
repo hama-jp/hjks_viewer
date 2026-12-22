@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AREAS, FORMATS, MAINTEMODES } from "@/lib/constants";
-import CheckboxGroup from "./CheckboxGroup";
+import type { NormalizedOutage } from "@/types/outage";
+import { ModeDot } from "@/components/common/ModeLabel";
+import CheckboxGroup, { toggleInSet } from "./CheckboxGroup";
 import DateRangeFilter from "./DateRangeFilter";
 import { useFilters } from "./useFilters";
-import type { Filters } from "./useFilters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const subscribeMobile = (cb: () => void) => {
-  const mql = window.matchMedia("(max-width: 639px)");
-  mql.addEventListener("change", cb);
-  return () => mql.removeEventListener("change", cb);
-};
-const getIsMobile = () => window.matchMedia("(max-width: 639px)").matches;
-const getServerIsMobile = () => false;
+function countBy(records: NormalizedOutage[], key: "area" | "format"): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const r of records) counts[r[key]] = (counts[r[key]] ?? 0) + 1;
+  return counts;
+}
 
-export default function FilterPanel() {
+type FilterPanelProps = {
+  /** 選択肢に添える件数の集計対象（フィルター適用前） */
+  records: NormalizedOutage[];
+};
+
+/** 一覧・タイムライン共通の絞り込みバー。 */
+export default function FilterPanel({ records }: FilterPanelProps) {
   const { filters, setFilter, resetFilters, hasActiveFilters } = useFilters();
-  const isMobile = useSyncExternalStore(subscribeMobile, getIsMobile, getServerIsMobile);
-  const [userCollapsed, setUserCollapsed] = useState<boolean | null>(null);
-  const collapsed = userCollapsed ?? isMobile;
+  const areaCounts = useMemo(() => countBy(records, "area"), [records]);
+  const formatCounts = useMemo(() => countBy(records, "format"), [records]);
 
   // Local state lets typing feel instant; URL is updated only after the user pauses.
   const [searchInput, setSearchInput] = useState(filters.searchText);
@@ -43,112 +47,68 @@ export default function FilterPanel() {
     return () => window.clearTimeout(handle);
   }, [searchInput, lastCommitted, setFilter]);
 
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (filters.areas.size > 0) count++;
-    if (filters.formats.size > 0) count++;
-    if (filters.maintemodes.size > 0) count++;
-    if (filters.dateFrom) count++;
-    if (filters.dateTo) count++;
-    if (filters.searchText) count++;
-    return count;
-  }, [filters]);
-
   return (
-    <section className="surface-card mb-6 p-5">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100">
-            フィルター
-          </h2>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold text-white">
-              {activeFilterCount}
-            </span>
-          )}
-        </div>
-        <button
-          onClick={() => setUserCollapsed((v) => !(v ?? isMobile))}
-          aria-expanded={!collapsed}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+    <section aria-label="絞り込み" className="relative z-20 flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-72">
+        <svg
+          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          aria-hidden="true"
         >
-          {collapsed ? "展開" : "折りたたむ"}
-          <svg
-            className={`h-3.5 w-3.5 transition-transform ${collapsed ? "" : "rotate-180"}`}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          aria-label="検索"
+          placeholder="発電所名、事業者名、原因で検索"
+          className="h-10 w-full rounded-lg border border-line-strong bg-surface pr-3 pl-9 text-base placeholder:text-muted sm:text-sm"
+        />
       </div>
 
-      <div className={`mt-5 space-y-5 ${collapsed ? "hidden" : ""}`}>
-        <div>
-          <label className="eyebrow mb-2 block">フリーテキスト検索</label>
-          <div className="relative w-full sm:w-80">
-            <svg
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+      <CheckboxGroup
+        label="エリア"
+        options={AREAS}
+        selected={filters.areas}
+        counts={areaCounts}
+        onChange={(s) => setFilter("areas", s)}
+      />
+      <CheckboxGroup
+        label="発電形式"
+        options={FORMATS}
+        selected={filters.formats}
+        counts={formatCounts}
+        onChange={(s) => setFilter("formats", s)}
+      />
+      <DateRangeFilter dateFrom={filters.dateFrom} dateTo={filters.dateTo} onChange={setFilter} />
+      <div role="group" aria-label="停止区分" className="flex flex-wrap gap-2">
+        {Object.entries(MAINTEMODES).map(([code, name]) => {
+          const pressed = filters.maintemodes.has(code);
+          return (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => setFilter("maintemodes", toggleInSet(filters.maintemodes, code))}
+              className={`control px-2.5 ${pressed ? "border-ink bg-sunken font-medium" : ""}`}
             >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="事業者名、発電所名、要因など..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-          </div>
-        </div>
-
-        <CheckboxGroup
-          label="エリア"
-          options={AREAS}
-          selected={filters.areas}
-          onChange={(s) => setFilter("areas", s)}
-        />
-        <CheckboxGroup
-          label="発電形式"
-          options={FORMATS}
-          selected={filters.formats}
-          onChange={(s) => setFilter("formats", s)}
-        />
-        <CheckboxGroup
-          label="停止区分"
-          options={MAINTEMODES}
-          selected={filters.maintemodes}
-          onChange={(s) => setFilter("maintemodes", s)}
-        />
-
-        <DateRangeFilter
-          dateFrom={filters.dateFrom}
-          dateTo={filters.dateTo}
-          onChange={(field, value) => setFilter(field as keyof Filters, value)}
-        />
-
-        {hasActiveFilters && (
-          <button
-            onClick={resetFilters}
-            className="text-xs font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-          >
-            フィルターをリセット
-          </button>
-        )}
+              <ModeDot code={code} />
+              {name}
+            </button>
+          );
+        })}
       </div>
+      {hasActiveFilters && (
+        <button type="button" onClick={resetFilters} className="text-link h-10 px-2">
+          条件をクリア
+        </button>
+      )}
     </section>
   );
 }

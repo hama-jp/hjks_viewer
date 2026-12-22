@@ -1,118 +1,262 @@
 "use client";
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
+import type { NormalizedOutage } from "@/types/outage";
 import { applyFilters, applySort } from "@/lib/filter-utils";
+import { STATUS_LABELS, getOutageStatus, type OutageStatus } from "@/lib/outage-utils";
+import {
+  TIMELINE_RANGES,
+  addDays,
+  getDefaultFrom,
+  startOfDay,
+  type TimelineRange,
+} from "@/lib/timeline-utils";
 import { useOutageData } from "@/hooks/useOutageData";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import { useFilters } from "@/components/filters/useFilters";
-import { formatGeneratedAt } from "@/lib/date-utils";
 import { useTableState } from "@/components/tables/useTableState";
 import FilterPanel from "@/components/filters/FilterPanel";
 import OutageTable from "@/components/tables/OutageTable";
+import OutageTimelineChart from "@/components/charts/OutageTimelineChart";
+import OutageDetail from "@/components/outages/OutageDetail";
 import Pagination from "@/components/tables/Pagination";
+import SegmentedControl from "@/components/common/SegmentedControl";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import EmptyState from "@/components/common/EmptyState";
+import ErrorBoundary from "@/components/common/ErrorBoundary";
 
-function OutagesContent() {
-  const { loading, error, records, meta } = useOutageData();
+type View = "list" | "timeline";
+type StatusTab = Exclude<OutageStatus, "restored"> | "all";
 
-  const { filters } = useFilters();
-  const { sortKey, sortDir, currentPage, pageSize, setSort, setPage } =
-    useTableState();
+const STATUS_TABS: StatusTab[] = ["active", "scheduled", "undated", "all"];
 
-  const filtered = useMemo(
-    () => applySort(applyFilters(records, filters), sortKey, sortDir),
-    [records, filters, sortKey, sortDir]
+function parseStatus(raw: string | null): StatusTab {
+  return STATUS_TABS.includes(raw as StatusTab) ? (raw as StatusTab) : "active";
+}
+
+type ViewProps = {
+  records: NormalizedOutage[];
+  nowMs: number;
+  onSelect: (record: NormalizedOutage) => void;
+};
+
+function ListView({ records, nowMs, onSelect }: ViewProps) {
+  const { searchParams, updateParams } = useUrlParams();
+  const status = parseStatus(searchParams.get("status"));
+  const { sortKey, sortDir, currentPage, pageSize, setSort, setPage } = useTableState(
+    status === "scheduled" ? "asc" : "desc"
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paged = filtered.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const groups = useMemo(() => {
+    const result: Record<StatusTab, NormalizedOutage[]> = {
+      active: [],
+      scheduled: [],
+      undated: [],
+      all: records,
+    };
+    for (const r of records) {
+      const s = getOutageStatus(r, nowMs);
+      if (s !== "restored") result[s].push(r);
+    }
+    return result;
+  }, [records, nowMs]);
 
-  if (error && records.length === 0) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-        <EmptyState
-          message="データがありません"
-          action={{ label: "再読み込み", onClick: () => window.location.reload() }}
-        />
-        <p className="text-sm text-slate-500 dark:text-slate-400 text-center mt-2">{error}</p>
-      </div>
-    );
-  }
+  const sorted = useMemo(
+    () => applySort(groups[status], sortKey, sortDir),
+    [groups, status, sortKey, sortDir]
+  );
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const page = Math.min(Math.max(1, currentPage), totalPages);
+  const first = (page - 1) * pageSize;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      <div className="mb-8">
-        <p className="eyebrow text-blue-600 dark:text-blue-400">Outages</p>
-        <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">停止情報一覧</h1>
-        {meta && (
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-            全{records.length}件
-            <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-            最終更新 {formatGeneratedAt(meta.generatedAt)}
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <SegmentedControl
+          label="状態"
+          value={status}
+          onChange={(s) =>
+            updateParams({ status: s === "active" ? null : s, sort: null, dir: null, page: null })
+          }
+          options={STATUS_TABS.map((s) => ({
+            value: s,
+            label: (
+              <>
+                {s === "all" ? "すべて" : STATUS_LABELS[s]}{" "}
+                <span className="tabular-nums">{groups[s].length.toLocaleString()}</span>
+              </>
+            ),
+          }))}
+        />
+        {sorted.length > 0 && (
+          <p className="text-sm text-muted tabular-nums">
+            {sorted.length.toLocaleString()}件中 {(first + 1).toLocaleString()}〜
+            {Math.min(first + pageSize, sorted.length).toLocaleString()}件
           </p>
         )}
       </div>
-
-      <FilterPanel />
-
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {loading
-            ? "読み込み中..."
-            : `${filtered.length}件中 ${(safePage - 1) * pageSize + 1}〜${Math.min(safePage * pageSize, filtered.length)}件を表示`}
-        </p>
+      <div className="panel">
+        {sorted.length === 0 ? (
+          <EmptyState
+            message="該当する停止情報はありません"
+            detail="絞り込み条件か、上の状態の切り替えを変えてください。"
+          />
+        ) : (
+          <OutageTable
+            records={sorted.slice(first, first + pageSize)}
+            nowMs={nowMs}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={setSort}
+            onSelect={onSelect}
+          />
+        )}
       </div>
-
-      {loading ? (
-        <LoadingSpinner message="読み込み中..." />
-      ) : filtered.length === 0 ? (
-        <EmptyState message="該当するデータがありません" />
-      ) : (
-        <OutageTable
-          records={paged}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={setSort}
-        />
-      )}
-
       <Pagination
-        currentPage={safePage}
+        currentPage={page}
         totalPages={totalPages}
-        onPageChange={setPage}
+        onPageChange={(p) => {
+          setPage(p);
+          window.scrollTo({ top: 0 });
+        }}
       />
-    </div>
+    </>
   );
 }
 
-function OutagesLoading() {
+function TimelineView({ records, nowMs, onSelect }: ViewProps) {
+  const { searchParams, updateParams } = useUrlParams();
+  const rawRange = searchParams.get("range") ?? "";
+  const range: TimelineRange = rawRange in TIMELINE_RANGES ? (rawRange as TimelineRange) : "1m";
+  const defaultFrom = getDefaultFrom(nowMs, range);
+  const offset = parseInt(searchParams.get("offset") ?? "0", 10) || 0;
+  const { days } = TIMELINE_RANGES[range];
+  const step = Math.round(days / 2);
+  const from = startOfDay(addDays(defaultFrom, offset * step));
+  const lastDay = new Date(addDays(from, days - 1));
+  const firstDay = new Date(from);
+  const formatDay = (d: Date) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+
+  const move = (next: number) => updateParams({ offset: next === 0 ? null : String(next) });
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      <div className="mb-8 h-8 w-48 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-      <div className="surface-card mb-6 animate-pulse p-5">
-        <div className="space-y-3">
-          <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-800" />
-          <div className="h-10 w-80 rounded bg-slate-100 dark:bg-slate-800/60" />
+    <>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <SegmentedControl
+          label="表示期間"
+          value={range}
+          onChange={(r) => updateParams({ range: r === "1m" ? null : r, offset: null })}
+          options={(Object.keys(TIMELINE_RANGES) as TimelineRange[]).map((r) => ({
+            value: r,
+            label: TIMELINE_RANGES[r].label,
+          }))}
+        />
+        <div className="flex items-center gap-1">
+          <button type="button" className="control" aria-label="前の期間" onClick={() => move(offset - 1)}>
+            ←
+          </button>
+          <button type="button" className="control" disabled={offset === 0} onClick={() => move(0)}>
+            今日
+          </button>
+          <button type="button" className="control" aria-label="次の期間" onClick={() => move(offset + 1)}>
+            →
+          </button>
         </div>
+        <p className="text-sm tabular-nums">
+          {formatDay(firstDay)} 〜 {formatDay(lastDay)}
+        </p>
       </div>
-      <div className="surface-card animate-pulse p-8">
-        <div className="space-y-3">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="h-6 rounded bg-slate-100 dark:bg-slate-800/60" />
-          ))}
+      <div className="panel">
+        <OutageTimelineChart
+          records={records}
+          from={from}
+          range={range}
+          nowMs={nowMs}
+          onSelect={onSelect}
+        />
+      </div>
+    </>
+  );
+}
+
+function OutagesContent() {
+  const { loading, error, records, retry } = useOutageData();
+  const { filters } = useFilters();
+  const { searchParams, updateParams } = useUrlParams();
+  const [nowMs] = useState(() => Date.now());
+  const [selected, setSelected] = useState<NormalizedOutage | null>(null);
+
+  const view: View = searchParams.get("view") === "timeline" ? "timeline" : "list";
+  const filtered = useMemo(() => applyFilters(records, filters), [records, filters]);
+  // 選択肢の件数は、一覧では表示中の状態（停止中・予定など）に合わせる
+  const status = view === "list" ? parseStatus(searchParams.get("status")) : "all";
+  const countTarget = useMemo(
+    () =>
+      status === "all" ? records : records.filter((r) => getOutageStatus(r, nowMs) === status),
+    [records, status, nowMs]
+  );
+  const ViewComponent = view === "timeline" ? TimelineView : ListView;
+
+  return (
+    <div className="page">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">停止情報</h1>
+        <SegmentedControl<View>
+          label="表示形式"
+          value={view}
+          onChange={(v) => updateParams({ view: v === "list" ? null : v, page: null })}
+          options={[
+            { value: "list", label: "一覧" },
+            { value: "timeline", label: "タイムライン" },
+          ]}
+        />
+      </div>
+
+      <div className="mb-4">
+        <FilterPanel records={countTarget} />
+      </div>
+
+      {loading ? (
+        <div className="panel">
+          <LoadingSpinner message="停止情報を読み込み中" />
         </div>
-      </div>
+      ) : error ? (
+        <div className="panel">
+          <EmptyState
+            message="停止情報を読み込めませんでした"
+            detail={error}
+            action={{ label: "再読み込み", onClick: retry }}
+          />
+        </div>
+      ) : (
+        <ErrorBoundary>
+          <ViewComponent records={filtered} nowMs={nowMs} onSelect={setSelected} />
+        </ErrorBoundary>
+      )}
+
+      <OutageDetail
+        record={selected}
+        allRecords={records}
+        nowMs={nowMs}
+        onSelect={setSelected}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }
 
 export default function OutagesPage() {
   return (
-    <Suspense fallback={<OutagesLoading />}>
+    <Suspense
+      fallback={
+        <div className="page">
+          <h1 className="mb-5 text-2xl font-bold tracking-tight">停止情報</h1>
+          <div className="panel">
+            <LoadingSpinner />
+          </div>
+        </div>
+      }
+    >
       <OutagesContent />
     </Suspense>
   );
