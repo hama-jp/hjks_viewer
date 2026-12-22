@@ -1,45 +1,31 @@
 "use client";
 
 import { useCallback } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import type { SortKey, SortDir } from "@/lib/filter-utils";
 import { DEFAULT_PAGE_SIZE } from "@/lib/constants";
 
-const VALID_SORT_KEYS: SortKey[] = ["areaName", "company", "name", "unitname", "maxcapacity", "maintemodeName", "assortmentName", "startdt", "outlook"];
+const VALID_SORT_KEYS: SortKey[] = ["areaName", "company", "name", "unitname", "maxcapacity", "downcapacity", "maintemodeName", "assortmentName", "startdt", "restartschdt", "upddt", "outlook"];
 const VALID_SORT_DIRS: SortDir[] = ["asc", "desc"];
 
-export function useTableState() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+export function useTableState(defaultDir: SortDir = "desc") {
+  const { searchParams, updateParams } = useUrlParams();
 
   const rawSort = searchParams.get("sort");
   const sortKey: SortKey = VALID_SORT_KEYS.includes(rawSort as SortKey) ? (rawSort as SortKey) : "startdt";
   const rawDir = searchParams.get("dir");
-  const sortDir: SortDir = VALID_SORT_DIRS.includes(rawDir as SortDir) ? (rawDir as SortDir) : "desc";
+  const sortDir: SortDir = VALID_SORT_DIRS.includes(rawDir as SortDir) ? (rawDir as SortDir) : sortKey === "startdt" ? defaultDir : "asc";
   const currentPage = parseInt(searchParams.get("page") ?? "1", 10) || 1;
   const pageSize = DEFAULT_PAGE_SIZE;
-
-  const updateParams = useCallback(
-    (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (value === null || value === "") {
-          params.delete(key);
-        } else {
-          params.set(key, value);
-        }
-      }
-      router.push(`?${params.toString()}`, { scroll: false });
-    },
-    [searchParams, router]
-  );
 
   const setSort = useCallback(
     (key: SortKey) => {
       if (sortKey === key) {
-        updateParams({ dir: sortDir === "asc" ? "desc" : "asc" });
+        updateParams({ sort: key, dir: sortDir === "asc" ? "desc" : "asc", page: null });
       } else {
-        updateParams({ sort: key, dir: "asc" });
+        // 更新日時・出力は大きい（新しい）順から見ることが多い
+        const dir = key === "upddt" || key === "maxcapacity" || key === "downcapacity" ? "desc" : "asc";
+        updateParams({ sort: key, dir, page: null });
       }
     },
     [sortKey, sortDir, updateParams]

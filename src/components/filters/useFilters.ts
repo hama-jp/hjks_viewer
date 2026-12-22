@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useCallback } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import { parseSet } from "@/lib/filter-utils";
 
 export type Filters = {
@@ -14,8 +14,7 @@ export type Filters = {
 };
 
 export function useFilters() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const { searchParams, updateParams } = useUrlParams();
 
   const filters: Filters = useMemo(
     () => ({
@@ -27,21 +26,6 @@ export function useFilters() {
       searchText: searchParams.get("q") ?? "",
     }),
     [searchParams]
-  );
-
-  const updateParams = useCallback(
-    (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (value === null || value === "") {
-          params.delete(key);
-        } else {
-          params.set(key, value);
-        }
-      }
-      router.push(`?${params.toString()}`, { scroll: false });
-    },
-    [searchParams, router]
   );
 
   const setFilter = useCallback(

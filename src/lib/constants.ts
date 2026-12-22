@@ -50,6 +50,13 @@ export const MAINTEMODE_COLORS: Record<string, string> = {
   "3": "#f59e0b", // 出力低下 amber
 };
 
+/** CSS 変数（globals.css）を参照する停止区分の色。ライト / ダークは CSS 側で切り替わる。 */
+export const MAINTEMODE_CSS_COLORS: Record<string, string> = {
+  "1": "var(--c-planned)",
+  "2": "var(--c-unplanned)",
+  "3": "var(--c-derated)",
+};
+
 export function getAreaName(code: string): string {
   return AREAS[code] ?? "不明";
 }

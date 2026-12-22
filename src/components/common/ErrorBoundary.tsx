@@ -36,14 +36,14 @@ export default class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
       return (
-        <div className="rounded-xl bg-white dark:bg-slate-800 p-8 shadow-sm border border-slate-200 dark:border-slate-700 text-center">
-          <p className="text-slate-500 dark:text-slate-400 mb-4">表示中にエラーが発生しました</p>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+        <div className="panel p-8 text-center">
+          <p className="mb-1 font-medium">表示中にエラーが発生しました</p>
+          <p className="mb-6 text-sm text-muted">
             {this.state.error?.message ?? "不明なエラー"}
           </p>
           <button
             onClick={this.handleRetry}
-            className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+            className="control"
           >
             再試行
           </button>

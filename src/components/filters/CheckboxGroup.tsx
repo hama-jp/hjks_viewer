@@ -1,57 +1,61 @@
 "use client";
 
+import Popover from "@/components/common/Popover";
+
 type CheckboxGroupProps = {
   label: string;
   options: Record<string, string>;
   selected: Set<string>;
+  /** 選択肢ごとの件数 */
+  counts: Record<string, number>;
   onChange: (next: Set<string>) => void;
 };
 
+export function toggleInSet(set: Set<string>, value: string): Set<string> {
+  const next = new Set(set);
+  if (!next.delete(value)) next.add(value);
+  return next;
+}
+
+/** 複数選択のドロップダウン。 */
 export default function CheckboxGroup({
   label,
   options,
   selected,
+  counts,
   onChange,
 }: CheckboxGroupProps) {
-  const toggle = (code: string) => {
-    const next = new Set(selected);
-    if (next.has(code)) {
-      next.delete(code);
-    } else {
-      next.add(code);
-    }
-    onChange(next);
-  };
+  const names = [...selected].map((code) => options[code] ?? "不明");
+  const summary =
+    names.length === 0 ? undefined : names.length <= 2 ? names.join("、") : `${names.length}件選択`;
 
   return (
-    <fieldset>
-      <legend className="eyebrow mb-2.5">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(options).map(([code, name]) => {
-          const inputId = `${label}-${code}`;
-          const checked = selected.has(code);
-          return (
-            <label
-              key={code}
-              htmlFor={inputId}
-              className={`inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-all select-none ${
-                checked
-                  ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500/60 dark:bg-blue-500/10 dark:text-blue-300"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800"
-              }`}
-            >
+    <Popover label={label} summary={summary}>
+      <ul>
+        {Object.entries(options).map(([code, name]) => (
+          <li key={code}>
+            <label className="flex h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-sunken sm:h-9">
               <input
-                id={inputId}
                 type="checkbox"
-                checked={checked}
-                onChange={() => toggle(code)}
-                className="sr-only"
+                checked={selected.has(code)}
+                onChange={() => onChange(toggleInSet(selected, code))}
+                className="h-4 w-4 accent-ink"
               />
-              {name}
+              <span className="flex-1">{name}</span>
+              <span className="text-muted tabular-nums">{(counts[code] ?? 0).toLocaleString()}</span>
             </label>
-          );
-        })}
-      </div>
-    </fieldset>
+          </li>
+        ))}
+      </ul>
+      {selected.size > 0 && (
+        <button
+          type="button"
+          onClick={() => onChange(new Set())}
+          className="mt-1 h-10 w-full border-t border-line text-sm text-muted hover:text-ink sm:h-9"
+        >
+          選択を解除
+        </button>
+      )}
+    </Popover>
   );
 }

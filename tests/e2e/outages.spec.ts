@@ -1,42 +1,51 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Outages List", () => {
-  test("should load and display outage table", async ({ page }) => {
+test.describe("Outages list", () => {
+  test.beforeEach(async ({ page }) => {
     await page.goto("/outages");
-    await expect(page.locator("h1")).toContainText("停止情報一覧");
-    // Table should be visible with data
-    await expect(page.locator("table")).toBeVisible();
-    // Should have at least one row
     await expect(page.locator("table tbody tr").first()).toBeVisible();
   });
 
-  test("should filter by search text", async ({ page }) => {
-    await page.goto("/outages");
-    // Wait for table to load
-    await expect(page.locator("table tbody tr").first()).toBeVisible();
-    // Type in search box
-    const searchInput = page.getByPlaceholder(/事業者名|発電所名|検索/);
-    await searchInput.fill("北海道");
-    // Check URL updated
-    await expect(page).toHaveURL(/q=%E5%8C%97%E6%B5%B7%E9%81%93|q=北海道/);
-    // Table should still have results (filtered)
-    await expect(page.locator("table")).toBeVisible();
+  test("filters by search text", async ({ page }) => {
+    await page.getByRole("searchbox").fill("北海道");
+    await expect(page).toHaveURL(/q=/);
+    await expect(page.locator("table tbody tr").first()).toContainText("北海道");
   });
 
-  test("should paginate when many records", async ({ page }) => {
-    await page.goto("/outages");
-    await expect(page.locator("table tbody tr").first()).toBeVisible();
-    // Check if pagination exists (may or may not depending on record count)
-    // With 30 records and 50 per page, there may be only 1 page
-    const totalText = page.getByText(/件/);
-    await expect(totalText.first()).toBeVisible();
+  test("filters by area and clears", async ({ page }) => {
+    await page.getByRole("region", { name: "絞り込み" }).getByRole("button", { name: "エリア" }).click();
+    await page.getByRole("checkbox", { name: /東京/ }).check();
+    await expect(page).toHaveURL(/areas=3/);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "エリア" })).toBeHidden();
+    await page.getByRole("button", { name: "条件をクリア" }).click();
+    await expect(page).not.toHaveURL(/areas=/);
   });
 
-  test("should sort by clicking column header", async ({ page }) => {
-    await page.goto("/outages");
-    await expect(page.locator("table tbody tr").first()).toBeVisible();
-    // Click on "停止日時" header to toggle sort
-    await page.click('th:has-text("停止日時")');
-    await expect(page).toHaveURL(/sort=|dir=/);
+  test("keeps existing conditions when opened with a query", async ({ page }) => {
+    await page.goto("/outages?areas=3");
+    await page.getByRole("button", { name: /^予定/ }).click();
+    await expect(page).toHaveURL(/areas=3&status=scheduled/);
+    await expect(page.getByRole("button", { name: /^予定/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("switches status", async ({ page }) => {
+    await page.getByRole("button", { name: /^予定/ }).click();
+    await expect(page).toHaveURL(/status=scheduled/);
+  });
+
+  test("sorts by update time", async ({ page }) => {
+    await page.getByRole("button", { name: "更新日時" }).click();
+    await expect(page).toHaveURL(/sort=upddt&dir=desc/);
+    await expect(page.locator("th", { hasText: "更新日時" })).toHaveAttribute("aria-sort", "descending");
+  });
+
+  test("opens the detail with the update time and closes on Escape", async ({ page }) => {
+    await page.locator("table tbody tr").first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("情報の更新日時");
+    await expect(dialog).toContainText("停止原因");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 });

@@ -15,7 +15,7 @@ export default function Pagination({
 
   const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1)
     .filter(
-      (p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2
+      (p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1
     )
     .reduce<(number | "...")[]>((acc, p, idx, arr) => {
       if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
@@ -25,34 +25,33 @@ export default function Pagination({
       return acc;
     }, []);
 
-  const navButton =
-    "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:disabled:hover:bg-slate-900";
-
   return (
-    <nav aria-label="ページネーション" className="mt-6 flex items-center justify-center gap-1.5">
+    <nav aria-label="ページネーション" className="mt-5 flex flex-wrap items-center justify-center gap-1">
       <button
+        type="button"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
         aria-label="前のページ"
-        className={navButton}
+        className="control"
       >
         前へ
       </button>
       {pageNumbers.map((p, i) =>
         p === "..." ? (
-          <span key={`ellipsis-${i}`} className="px-1 text-slate-400 dark:text-slate-500">
+          <span key={`ellipsis-${i}`} className="px-1 text-muted">
             …
           </span>
         ) : (
           <button
+        type="button"
             key={p}
             onClick={() => onPageChange(p)}
             aria-current={p === currentPage ? "page" : undefined}
             aria-label={`${p}ページ`}
-            className={`min-w-9 rounded-lg px-3 py-1.5 text-sm font-medium tabular-nums transition-colors ${
+            className={`h-10 min-w-10 rounded-lg px-2 text-sm tabular-nums transition-colors ${
               p === currentPage
-                ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                ? "bg-ink font-medium text-surface"
+                : "text-muted hover:bg-sunken hover:text-ink"
             }`}
           >
             {p}
@@ -60,10 +59,11 @@ export default function Pagination({
         )
       )}
       <button
+        type="button"
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
         aria-label="次のページ"
-        className={navButton}
+        className="control"
       >
         次へ
       </button>
