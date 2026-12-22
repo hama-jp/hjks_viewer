@@ -9,6 +9,7 @@ type SortableHeaderProps = {
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
   align?: "left" | "right";
+  className?: string;
 };
 
 export default function SortableHeader({
@@ -18,6 +19,7 @@ export default function SortableHeader({
   sortDir,
   onSort,
   align = "left",
+  className = "",
 }: SortableHeaderProps) {
   const isActive = activeSortKey === sortKey;
   return (
@@ -26,7 +28,7 @@ export default function SortableHeader({
       aria-sort={isActive ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
       className={`sticky top-14 z-[5] border-b border-line bg-surface p-0 font-normal first:rounded-tl-xl last:rounded-tr-xl ${
         align === "right" ? "text-right" : "text-left"
-      }`}
+      } ${className}`}
     >
       <button
         type="button"

@@ -5,6 +5,9 @@ import {
   buildTicks,
   buildTimelineRows,
   getDefaultFrom,
+  getOffsetStep,
+  parseTimelineOffset,
+  parseTimelineRange,
   startOfDay,
 } from "@/lib/timeline-utils";
 
@@ -83,5 +86,30 @@ describe("ticks and window", () => {
     const from = getDefaultFrom(now, "1m");
     expect(from).toBe(startOfDay(from));
     expect(from).toBeLessThan(now);
+  });
+});
+
+describe("untrusted URL parameters", () => {
+  it("rejects unknown ranges and Object.prototype keys", () => {
+    for (const raw of [null, "", "10y", "constructor", "toString", "__proto__"]) {
+      expect(parseTimelineRange(raw)).toBe("1m");
+    }
+    expect(parseTimelineRange("1y")).toBe("1y");
+  });
+
+  it("keeps the window valid for extreme offsets", () => {
+    for (const range of ["2w", "1m", "3m", "1y"] as const) {
+      for (const raw of ["999999999999", "-999999999999", "1e99", "NaN", "Infinity"]) {
+        const offset = parseTimelineOffset(raw, range);
+        const from = addDays(FROM, offset * getOffsetStep(range));
+        expect(Number.isFinite(from)).toBe(true);
+        expect(buildTicks(from, addDays(from, 365), range).length).toBeLessThan(400);
+      }
+    }
+    expect(parseTimelineOffset("-3", "1m")).toBe(-3);
+  });
+
+  it("does not loop forever on invalid dates", () => {
+    expect(buildTicks(NaN, NaN, "1y")).toEqual([]);
   });
 });

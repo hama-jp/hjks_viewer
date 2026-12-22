@@ -8,6 +8,9 @@ import {
   TIMELINE_RANGES,
   addDays,
   getDefaultFrom,
+  getOffsetStep,
+  parseTimelineOffset,
+  parseTimelineRange,
   startOfDay,
   type TimelineRange,
 } from "@/lib/timeline-utils";
@@ -126,13 +129,11 @@ function ListView({ records, nowMs, onSelect }: ViewProps) {
 
 function TimelineView({ records, nowMs, onSelect }: ViewProps) {
   const { searchParams, updateParams } = useUrlParams();
-  const rawRange = searchParams.get("range") ?? "";
-  const range: TimelineRange = rawRange in TIMELINE_RANGES ? (rawRange as TimelineRange) : "1m";
+  const range = parseTimelineRange(searchParams.get("range"));
   const defaultFrom = getDefaultFrom(nowMs, range);
-  const offset = parseInt(searchParams.get("offset") ?? "0", 10) || 0;
+  const offset = parseTimelineOffset(searchParams.get("offset"), range);
   const { days } = TIMELINE_RANGES[range];
-  const step = Math.round(days / 2);
-  const from = startOfDay(addDays(defaultFrom, offset * step));
+  const from = startOfDay(addDays(defaultFrom, offset * getOffsetStep(range)));
   const lastDay = new Date(addDays(from, days - 1));
   const firstDay = new Date(from);
   const formatDay = (d: Date) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;

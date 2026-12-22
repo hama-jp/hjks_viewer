@@ -49,3 +49,25 @@ test.describe("Outages list", () => {
     await expect(dialog).toBeHidden();
   });
 });
+
+for (const width of [1024, 1120, 1280, 1600]) {
+  test(`table stays inside its panel at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const status of ["active", "all"]) {
+      await page.goto(`/outages?status=${status}`);
+      await expect(page.locator("table tbody tr").first()).toBeVisible();
+      const overflow = await page.evaluate(() => {
+        const panel = document.querySelector("table")!.parentElement!.getBoundingClientRect();
+        const outside = [...document.querySelectorAll("table, th, td")].filter(
+          (el) => el.getBoundingClientRect().right > panel.right + 0.5
+        ).length;
+        // 日付などの省略しない列が、隣の列へはみ出していないか
+        const clipped = [...document.querySelectorAll("td.whitespace-nowrap, th")].filter(
+          (el) => el.scrollWidth > el.clientWidth + 1
+        ).length;
+        return { outside, clipped };
+      });
+      expect(overflow).toEqual({ outside: 0, clipped: 0 });
+    }
+  });
+}

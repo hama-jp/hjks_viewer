@@ -1,27 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import type { NormalizedOutage } from "@/types/outage";
-import { MAINTEMODES, MAINTEMODE_CSS_COLORS } from "@/lib/constants";
+import { AREAS, MAINTEMODES, MAINTEMODE_CSS_COLORS } from "@/lib/constants";
 import { parseOutageDate } from "@/lib/date-utils";
 import {
   buildBreakdown,
   formatMw,
   getOutageStatus,
+  getUnitKey,
   isMajorTrouble,
   uniqueByUnit,
   type Metric,
 } from "@/lib/outage-utils";
 import { DAY_MS } from "@/lib/timeline-utils";
-import { applySort } from "@/lib/filter-utils";
+import { applySort, parseSet } from "@/lib/filter-utils";
 import { useOutageData } from "@/hooks/useOutageData";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import BreakdownChart from "@/components/charts/BreakdownChart";
 import ChartCard from "@/components/common/ChartCard";
 import EmptyState from "@/components/common/EmptyState";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 import { ModeDot } from "@/components/common/ModeLabel";
 import SegmentedControl from "@/components/common/SegmentedControl";
+import CheckboxGroup from "@/components/filters/CheckboxGroup";
 import OutageDetail from "@/components/outages/OutageDetail";
 import OutageListItem from "@/components/outages/OutageListItem";
 
@@ -102,15 +105,32 @@ function MajorOutages({
   onSelect: (record: NormalizedOutage) => void;
 }) {
   const [sort, setSort] = useState<MajorSort>("startdt");
-  const { recent, longTermCount } = useMemo(() => {
+  const { searchParams, updateParams } = useUrlParams();
+  const areaParam = searchParams.get("areas");
+  // URL の値は書き換えられるため、実在するエリアだけを使う
+  const areas = useMemo(
+    () => new Set([...parseSet(areaParam)].filter((code) => Object.hasOwn(AREAS, code))),
+    [areaParam]
+  );
+
+  const { recent, longTerm, areaCounts } = useMemo(() => {
     const major = records.filter(isMajorTrouble);
     const recent = major.filter((r) => nowMs - parseOutageDate(r.startdt) <= LONG_TERM_MS);
-    return { recent, longTermCount: uniqueByUnit(major).length - uniqueByUnit(recent).length };
+    const recentUnits = uniqueByUnit(recent);
+    const recentKeys = new Set(recentUnits.map(getUnitKey));
+    const areaCounts: Record<string, number> = {};
+    for (const r of recentUnits) areaCounts[r.area] = (areaCounts[r.area] ?? 0) + 1;
+    return {
+      recent,
+      longTerm: uniqueByUnit(major).filter((r) => !recentKeys.has(getUnitKey(r))),
+      areaCounts,
+    };
   }, [records, nowMs]);
-  const units = useMemo(
-    () => uniqueByUnit(applySort(recent, sort, "desc")),
-    [recent, sort]
-  );
+
+  const inArea = (r: NormalizedOutage) => areas.size === 0 || areas.has(r.area);
+  const units = uniqueByUnit(applySort(recent.filter(inArea), sort, "desc"));
+  const longTermCount = longTerm.filter(inArea).length;
+  const areaQuery = [...areas].join(",");
 
   const items = units.slice(0, MAJOR_OUTAGE_ITEMS);
 
@@ -121,20 +141,36 @@ function MajorOutages({
         units.length > items.length ? `のうち${items.length}ユニット` : ""
       }。${longTermCount > 0 ? `1年を超えて続く${longTermCount}ユニットは除いています。` : ""}`}
       action={
-        <SegmentedControl<MajorSort>
-          label="並び順"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: "startdt", label: "開始が新しい順" },
-            { value: "downcapacity", label: "容量順" },
-            { value: "upddt", label: "更新順" },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <CheckboxGroup
+            label="エリア"
+            options={AREAS}
+            selected={areas}
+            counts={areaCounts}
+            onChange={(next) => updateParams({ areas: [...next].join(",") })}
+          />
+          <SegmentedControl<MajorSort>
+            label="並び順"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "startdt", label: "開始が新しい順" },
+              { value: "downcapacity", label: "容量順" },
+              { value: "upddt", label: "更新順" },
+            ]}
+          />
+        </div>
       }
     >
       {items.length === 0 ? (
-        <EmptyState message="該当する停止はありません" />
+        <EmptyState
+          message="該当する停止はありません"
+          action={
+            areas.size > 0
+              ? { label: "エリアの選択を解除", onClick: () => updateParams({ areas: null }) }
+              : undefined
+          }
+        />
       ) : (
         <ul className="-mx-4 divide-y divide-line border-y border-line sm:-mx-5">
           {items.map((r) => (
@@ -145,8 +181,11 @@ function MajorOutages({
         </ul>
       )}
       <p className="mt-4">
-        <Link href="/outages" className="text-link">
-          停止中の情報をすべて見る
+        <Link
+          href={areaQuery ? `/outages?areas=${areaQuery}` : "/outages"}
+          className="text-link"
+        >
+          {areaQuery ? "選択中のエリアの停止情報をすべて見る" : "停止中の情報をすべて見る"}
         </Link>
       </p>
     </ChartCard>
@@ -205,7 +244,9 @@ export default function DashboardPage() {
           <div className="space-y-4">
             <Summary records={records} />
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
-              <MajorOutages records={records} nowMs={nowMs} onSelect={setSelected} />
+              <Suspense fallback={<div className="skeleton h-[480px]" />}>
+                <MajorOutages records={records} nowMs={nowMs} onSelect={setSelected} />
+              </Suspense>
               <ChartCard
                 title="停止中の内訳"
                 action={
