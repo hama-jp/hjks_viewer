@@ -78,7 +78,7 @@ export default function OutageTable({
                   }}
                   className="block max-w-full text-left font-medium break-words"
                 >
-                  {r.name} <span className="font-normal">{r.unitname}</span>
+                  {r.name} <span className="inline-block font-normal">{r.unitname}</span>
                 </button>
                 <span className="block truncate text-xs text-muted">
                   <span className="xl:hidden">{r.areaName}・</span>
