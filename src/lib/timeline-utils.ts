@@ -53,6 +53,29 @@ export function getDefaultFrom(nowMs: number, range: TimelineRange): number {
   return addDays(nowMs, -Math.round(TIMELINE_RANGES[range].days * 0.15));
 }
 
+/** URL の range を検証する。Object の組み込みプロパティ名（constructor など）も弾く。 */
+export function parseTimelineRange(raw: string | null): TimelineRange {
+  return raw !== null && Object.hasOwn(TIMELINE_RANGES, raw) ? (raw as TimelineRange) : "1m";
+}
+
+/** 移動できる範囲（前後の日数）。 */
+const MAX_OFFSET_DAYS = 365 * 20;
+
+/**
+ * URL の offset（表示期間の半分を 1 とする移動量）を検証する。
+ * Date の範囲を超える値は目盛りの計算を終わらせなくするため、前後 20 年に制限する。
+ */
+export function parseTimelineOffset(raw: string | null, range: TimelineRange): number {
+  const offset = parseInt(raw ?? "", 10) || 0;
+  const max = Math.floor(MAX_OFFSET_DAYS / getOffsetStep(range));
+  return Math.max(-max, Math.min(max, offset));
+}
+
+/** 「前の期間」「次の期間」で動く日数。 */
+export function getOffsetStep(range: TimelineRange): number {
+  return Math.round(TIMELINE_RANGES[range].days / 2);
+}
+
 /** 表示期間に重なる停止情報をユニットごとの行にまとめる。重なる停止は段を分ける。 */
 export function buildTimelineRows(
   records: NormalizedOutage[],
@@ -103,6 +126,7 @@ export function buildTimelineRows(
 
 export function buildTicks(from: number, to: number, range: TimelineRange): TimelineTick[] {
   const ticks: TimelineTick[] = [];
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return ticks;
   if (range === "1y") {
     const d = new Date(from);
     for (let i = 1; ; i++) {

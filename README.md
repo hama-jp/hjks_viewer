@@ -22,7 +22,7 @@
 ## 技術スタック
 
 ### フロントエンド
-- **Next.js 16.2.2**: React 19ベースのSSG/SSR
+- **Next.js 16.5.3**: React 19ベースのSSG/SSR
 - **React 19.2.4**: UIコンポーネント
 - **Tailwind CSS 4**: スタイリング
 - **Zod 4.3.6**: データバリデーション
@@ -31,7 +31,7 @@
 ### バックエンド・スクリプト
 - **TypeScript 5**: 型安全な開発
 - **Node.js fetch API**: HTTP通信
-- **csv-parse 6.2.1**: CSV解析
+- **csv-parse 7**: CSV解析
 
 ### テスト・開発ツール
 - **Vitest 4.1.2**: ユニットテスト
@@ -219,6 +219,8 @@ npm run build
 
 # 生成されたファイルは `out/` ディレクトリにあります
 ```
+
+`npm run build` は最後に `scripts/add-csp.ts` を実行し、書き出したHTMLにContent-Security-Policyを埋め込みます。外部のスクリプト・画像・APIを追加するときは `scripts/lib/csp.ts` の許可先も更新してください。
 
 ### GitHub Pages へのデプロイ
 

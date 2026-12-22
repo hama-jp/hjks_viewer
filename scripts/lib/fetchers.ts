@@ -1,7 +1,7 @@
 // HjksClient — session + CSRF management for HJKS site
 
 const HJKS_BASE = "https://hjks.jepx.or.jp/hjks";
-const ALLOWED_HOST = "hjks.jepx.or.jp";
+const ALLOWED_ORIGIN = "https://hjks.jepx.or.jp";
 
 // --- Error classes ---
 
@@ -24,6 +24,23 @@ export class NetworkError extends Error {
     super(message);
     this.name = "NetworkError";
   }
+}
+
+/**
+ * リダイレクト先を絶対 URL に解決する。セッション Cookie を付けて送るため、
+ * HJKS の https 以外（別ホスト・http への格下げ）は拒否する。
+ */
+export function resolveRedirectUrl(location: string, base: string): string {
+  let url: URL;
+  try {
+    url = new URL(location, base);
+  } catch {
+    throw new NetworkError(`Invalid redirect URL: ${location}`);
+  }
+  if (url.origin !== ALLOWED_ORIGIN) {
+    throw new NetworkError(`Redirect to external origin rejected: ${url.origin}`);
+  }
+  return url.href;
 }
 
 // --- Types ---
@@ -152,20 +169,7 @@ export class HjksClient {
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get("location");
         if (location) {
-          const redirectUrl = location.startsWith("http")
-            ? location
-            : `${HJKS_BASE}${location.startsWith("/") ? "" : "/"}${location}`;
-
-          // Validate redirect stays on allowed host
-          try {
-            const parsedUrl = new URL(redirectUrl);
-            if (parsedUrl.hostname !== ALLOWED_HOST) {
-              throw new NetworkError(`Redirect to external host rejected: ${parsedUrl.hostname}`);
-            }
-          } catch (e) {
-            if (e instanceof NetworkError) throw e;
-            throw new NetworkError(`Invalid redirect URL: ${redirectUrl}`);
-          }
+          const redirectUrl = resolveRedirectUrl(location, `${HJKS_BASE}/outages`);
 
           await this.rateLimit();
           const res2 = await fetch(redirectUrl, {
@@ -262,7 +266,8 @@ export class HjksClient {
   private async fetchUnitCsrf(): Promise<string> {
     const res = await fetch(`${HJKS_BASE}/unit`, {
       method: "GET",
-      redirect: "follow",
+      // Cookie を付けて送るため、リダイレクト先へは自動で追従しない
+      redirect: "manual",
       headers: {
         "User-Agent": "hjks-viewer/1.0",
         Cookie: this.cookieHeader(),
@@ -271,6 +276,9 @@ export class HjksClient {
     });
 
     this.parseCookies(res.headers);
+    if (res.status >= 300 && res.status < 400) {
+      throw new SessionError("Session expired (redirect on unit page)");
+    }
     const html = await res.text();
     const csrf = this.extractCsrf(html);
     if (!csrf) {
