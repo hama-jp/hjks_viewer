@@ -2,6 +2,7 @@ import { OutageFileSchema, DataManifestSchema } from "@/lib/schemas";
 import type { OutageFile, DataManifest, NormalizedUnit } from "@/types/outage";
 import { NormalizedUnitSchema } from "@/lib/schemas";
 import { z } from "zod";
+import { UpdateHistorySchema } from "@/lib/update-schedule";
 
 export function getBasePath(): string {
   return process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -33,6 +34,10 @@ async function fetchAndParse<T>(
     const message = e instanceof Error ? e.message : "Unknown error";
     return { ok: false, error: message, data: null };
   }
+}
+
+export async function loadUpdateHistory(): Promise<LoadResult<string[]>> {
+  return fetchAndParse("/data/update-history.json", (json) => UpdateHistorySchema.parse(json));
 }
 
 export async function loadManifest(): Promise<LoadResult<DataManifest>> {

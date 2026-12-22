@@ -16,6 +16,7 @@ import {
 } from "fs";
 import { resolve, basename } from "path";
 import { DataManifestSchema } from "@/lib/schemas";
+import { appendUpdateHistory, UpdateHistorySchema } from "@/lib/update-schedule";
 import type { DataManifest } from "@/types/outage";
 
 // --- Constants ---
@@ -55,6 +56,21 @@ function getFileSize(filePath: string): number {
   }
 }
 
+/** 取得日時を履歴に加える（画面の「次回更新の目安」に使う）。 */
+function updateHistory(outagesPath: string): void {
+  const path = resolve(PUBLIC_DATA_DIR, "update-history.json");
+  const { meta } = JSON.parse(readFileSync(outagesPath, "utf-8"));
+  // 履歴は目安の表示にしか使わないため、壊れていれば作り直してデータ更新は続ける
+  let history: string[] = [];
+  try {
+    history = UpdateHistorySchema.parse(JSON.parse(readFileSync(path, "utf-8")));
+  } catch {
+    console.warn("Update history is missing or invalid; starting a new one");
+  }
+  const next = appendUpdateHistory(history, meta.generatedAt);
+  writeFileSync(path, JSON.stringify(next, null, 2) + "\n", "utf-8");
+}
+
 // --- Main ---
 
 function main(): void {
@@ -64,6 +80,8 @@ function main(): void {
   const outagesSrc = resolve(NORMALIZED_DIR, "outages-current.json");
   const outagesDest = resolve(PUBLIC_DATA_DIR, "outages-current.json");
   const hasOutages = copyIfExists(outagesSrc, outagesDest);
+
+  if (hasOutages) updateHistory(outagesDest);
 
   // Copy units
   const unitsSrc = resolve(NORMALIZED_DIR, "units.json");
