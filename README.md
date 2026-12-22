@@ -24,7 +24,6 @@
 ### フロントエンド
 - **Next.js 16.2.2**: React 19ベースのSSG/SSR
 - **React 19.2.4**: UIコンポーネント
-- **ECharts 6.0**: グラフ・チャート表示
 - **Tailwind CSS 4**: スタイリング
 - **Zod 4.3.6**: データバリデーション
 - **date-fns 4.1.0**: 日付操作
@@ -54,18 +53,15 @@ hjks_viewer/
 │   ├── components/               # Reactコンポーネント
 │   │   ├── common/              # 共通コンポーネント
 │   │   │   ├── ThemeToggle.tsx  # ダーク/ライトモード切り替え
-│   │   │   ├── useTheme.ts      # テーマ管理フック
 │   │   │   ├── ErrorBoundary.tsx # エラー境界
 │   │   │   ├── LoadingSpinner.tsx
 │   │   │   ├── EmptyState.tsx
 │   │   │   ├── ChartCard.tsx    # チャート用カードコンポーネント
-│   │   │   ├── KpiCard.tsx      # KPI表示カード
 │   │   │   └── Navigation.tsx   # ナビゲーション
 │   │   ├── charts/              # チャートコンポーネント
 │   │   │   ├── OutageTimelineChart.tsx # タイムラインチャート
-│   │   │   ├── CapacityByAreaChart.tsx # エリア別容量
-│   │   │   ├── AssortmentTreemap.tsx   # ツリーマップ
-│   │   │   └── EChartWrapper.tsx       # ECharts共通ラッパー
+│   │   │   └── BreakdownChart.tsx      # エリア別・発電形式別の内訳
+│   │   ├── outages/             # 停止情報の詳細・行表示
 │   │   ├── filters/             # フィルタコンポーネント
 │   │   │   ├── FilterPanel.tsx
 │   │   │   ├── DateRangeFilter.tsx
@@ -80,8 +76,9 @@ hjks_viewer/
 │   │   ├── data-loader.ts       # JSON/マニフェスト読み込み
 │   │   ├── schemas.ts           # Zodスキーマ定義
 │   │   ├── constants.ts         # マスタコード定義
+│   │   ├── outage-utils.ts      # 状態判定・集計・表示整形
+│   │   ├── timeline-utils.ts    # タイムラインの行・目盛り
 │   │   ├── filter-utils.ts      # フィルタロジック
-│   │   ├── chart-utils.ts       # チャート関連ユーティリティ
 │   │   └── date-utils.ts        # 日付操作ユーティリティ
 │   └── types/                   # TypeScript型定義
 │       └── outage.ts            # 停止情報型定義
@@ -110,7 +107,8 @@ hjks_viewer/
 │   │   ├── schemas.test.ts
 │   │   ├── constants.test.ts
 │   │   ├── filter-utils.test.ts
-│   │   ├── chart-utils.test.ts
+│   │   ├── outage-utils.test.ts
+│   │   ├── timeline-utils.test.ts
 │   │   ├── date-utils.test.ts
 │   │   ├── parsers.test.ts
 │   │   ├── normalizers.test.ts
