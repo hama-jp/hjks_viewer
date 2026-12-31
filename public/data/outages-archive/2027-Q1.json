@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-31T17:56:06.831Z",
-    "recordCount": 5,
+    "generatedAt": "2026-12-31T23:39:18.396Z",
+    "recordCount": 6,
     "source": "csv"
   },
   "records": [
@@ -26,7 +26,7 @@
       "outlook": "あり",
       "factor": "系統作業",
       "upddt": "2026/12/22 17:35",
-      "fetchedAt": "2026-12-31T17:56:06.053Z"
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
     },
     {
       "id": "876f6b95401d8d1e",
@@ -49,7 +49,7 @@
       "outlook": "あり",
       "factor": "系統作業",
       "upddt": "2026/12/23 16:44",
-      "fetchedAt": "2026-12-31T17:56:06.053Z"
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
     },
     {
       "id": "a11033f0fea3a4ea",
@@ -72,7 +72,7 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2026-12-31T17:56:06.053Z"
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
     },
     {
       "id": "37def9ee8ef45c8d",
@@ -95,7 +95,7 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2026-12-31T17:56:06.053Z"
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
     },
     {
       "id": "0fa18c9fee2b65d8",
@@ -118,7 +118,30 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2026-12-31T17:56:06.053Z"
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
+    },
+    {
+      "id": "4f243ad66af52139",
+      "area": "8",
+      "areaName": "四国",
+      "company": "電源開発",
+      "plantcd": "83251",
+      "name": "電源開発橘湾火力発電所",
+      "format": "2",
+      "formatName": "火力(石炭)",
+      "unitname": "2号機",
+      "maxcapacity": 1050000,
+      "downcapacity": 1050000,
+      "maintemode": "1",
+      "maintemodeName": "計画停止",
+      "assortment": "6",
+      "assortmentName": "停止・その他",
+      "startdt": "2027/01/01 09:30",
+      "restartschdt": "2027/01/01",
+      "outlook": "あり",
+      "factor": "給電指令による解列",
+      "upddt": "2027/01/01 05:34",
+      "fetchedAt": "2026-12-31T23:39:17.517Z"
     }
   ]
 }
