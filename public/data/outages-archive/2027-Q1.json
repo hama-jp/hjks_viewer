@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2027-01-01T06:58:26.498Z",
-    "recordCount": 6,
+    "generatedAt": "2027-01-01T16:45:17.829Z",
+    "recordCount": 11,
     "source": "csv"
   },
   "records": [
@@ -26,7 +26,7 @@
       "outlook": "あり",
       "factor": "系統作業",
       "upddt": "2026/12/22 17:35",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     },
     {
       "id": "876f6b95401d8d1e",
@@ -49,7 +49,7 @@
       "outlook": "あり",
       "factor": "系統作業",
       "upddt": "2026/12/23 16:44",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     },
     {
       "id": "a11033f0fea3a4ea",
@@ -72,7 +72,7 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     },
     {
       "id": "37def9ee8ef45c8d",
@@ -95,7 +95,7 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     },
     {
       "id": "0fa18c9fee2b65d8",
@@ -118,7 +118,7 @@
       "outlook": "あり",
       "factor": "系統作業 / 平均低下量: 133,000kW / 最大低下量: 179,000kW / 最小低下量: 98,000kW",
       "upddt": "2026/12/23 13:25",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     },
     {
       "id": "4f243ad66af52139",
@@ -141,7 +141,122 @@
       "outlook": "あり",
       "factor": "給電指令による解列",
       "upddt": "2027/01/01 05:34",
-      "fetchedAt": "2027-01-01T06:58:25.305Z"
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
+    },
+    {
+      "id": "76c3f1ba1a4ea24f",
+      "area": "4",
+      "areaName": "中部",
+      "company": "株式会社JERA",
+      "plantcd": "42290",
+      "name": "川越火力発電所",
+      "format": "3",
+      "formatName": "火力(ガス)",
+      "unitname": "川越２号",
+      "maxcapacity": 700000,
+      "downcapacity": 700000,
+      "maintemode": "1",
+      "maintemodeName": "計画停止",
+      "assortment": "3",
+      "assortmentName": "停止・送電線等制約",
+      "startdt": "2027/01/02 00:00",
+      "restartschdt": "2027/01/02",
+      "outlook": "あり",
+      "factor": "系統作業",
+      "upddt": "2026/12/22 17:35",
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
+    },
+    {
+      "id": "d36b50a8e1430a81",
+      "area": "4",
+      "areaName": "中部",
+      "company": "株式会社JERA",
+      "plantcd": "42001",
+      "name": "川越火力発電所",
+      "format": "3",
+      "formatName": "火力(ガス)",
+      "unitname": "川越１号",
+      "maxcapacity": 700000,
+      "downcapacity": 700000,
+      "maintemode": "1",
+      "maintemodeName": "計画停止",
+      "assortment": "3",
+      "assortmentName": "停止・送電線等制約",
+      "startdt": "2027/01/02 00:00",
+      "restartschdt": "2027/01/02",
+      "outlook": "あり",
+      "factor": "系統作業",
+      "upddt": "2026/12/23 16:44",
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
+    },
+    {
+      "id": "e7b0a24cab2d3a69",
+      "area": "3",
+      "areaName": "東京",
+      "company": "株式会社JERA",
+      "plantcd": "328RU",
+      "name": "姉崎火力発電所",
+      "format": "3",
+      "formatName": "火力(ガス)",
+      "unitname": "姉崎新３号",
+      "maxcapacity": 646900,
+      "downcapacity": 132000,
+      "maintemode": "3",
+      "maintemodeName": "出力低下",
+      "assortment": "8",
+      "assortmentName": "低下・送電線等制約",
+      "startdt": "2027/01/02 00:00",
+      "restartschdt": "2027/01/02",
+      "outlook": "あり",
+      "factor": "系統作業 / 平均低下量: 132,000kW / 最大低下量: 169,000kW / 最小低下量: 97,000kW",
+      "upddt": "2026/12/23 13:25",
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
+    },
+    {
+      "id": "6187417e6623fcac",
+      "area": "3",
+      "areaName": "東京",
+      "company": "株式会社JERA",
+      "plantcd": "328RV",
+      "name": "姉崎火力発電所",
+      "format": "3",
+      "formatName": "火力(ガス)",
+      "unitname": "姉崎新２号",
+      "maxcapacity": 646900,
+      "downcapacity": 132000,
+      "maintemode": "3",
+      "maintemodeName": "出力低下",
+      "assortment": "8",
+      "assortmentName": "低下・送電線等制約",
+      "startdt": "2027/01/02 00:00",
+      "restartschdt": "2027/01/02",
+      "outlook": "あり",
+      "factor": "系統作業 / 平均低下量: 132,000kW / 最大低下量: 169,000kW / 最小低下量: 97,000kW",
+      "upddt": "2026/12/23 13:25",
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
+    },
+    {
+      "id": "05d00c8d57c82c45",
+      "area": "3",
+      "areaName": "東京",
+      "company": "株式会社JERA",
+      "plantcd": "328Z0",
+      "name": "姉崎火力発電所",
+      "format": "3",
+      "formatName": "火力(ガス)",
+      "unitname": "姉崎新１号",
+      "maxcapacity": 646900,
+      "downcapacity": 132000,
+      "maintemode": "3",
+      "maintemodeName": "出力低下",
+      "assortment": "8",
+      "assortmentName": "低下・送電線等制約",
+      "startdt": "2027/01/02 00:00",
+      "restartschdt": "2027/01/02",
+      "outlook": "あり",
+      "factor": "系統作業 / 平均低下量: 132,000kW / 最大低下量: 169,000kW / 最小低下量: 97,000kW",
+      "upddt": "2026/12/23 13:25",
+      "fetchedAt": "2027-01-01T16:45:16.638Z"
     }
   ]
 }
