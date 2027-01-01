@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2027-01-01T16:45:24.397Z",
+  "lastUpdated": "2027-01-01T23:41:23.456Z",
   "files": {
     "current": {
       "path": "data/outages-current.json",
@@ -300,7 +300,7 @@
       {
         "path": "data/outages-archive/2027-Q1.json",
         "period": "2027-Q1",
-        "recordCount": 11
+        "recordCount": 12
       }
     ],
     "units": {
