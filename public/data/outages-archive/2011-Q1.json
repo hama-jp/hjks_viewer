@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-31T23:39:18.396Z",
+    "generatedAt": "2027-01-01T06:58:26.498Z",
     "recordCount": 1,
     "source": "csv"
   },
@@ -26,7 +26,7 @@
       "outlook": "あり",
       "factor": "特重工事による停止",
       "upddt": "2023/06/21 16:32",
-      "fetchedAt": "2026-12-31T23:39:17.517Z"
+      "fetchedAt": "2027-01-01T06:58:25.305Z"
     }
   ]
 }
